@@ -52,6 +52,11 @@ function updateEnemies(dt) {
     const T = e.T, p = e.pos;
     e.cd -= dt; e.flash -= dt; e.breakCd -= dt; e.stun -= dt;
     e.atkAnim = Math.max(0, e.atkAnim - dt * 4);
+    // 빙결: 공격·이동·회전 모두 멈춘다
+    if (e.frozen > 0) {
+      e.frozen -= dt; e.atkT = 0; e.stun = Math.max(e.stun, 0.05);
+      if (e.frozen <= 0) iceBurst(e);
+    }
     let dx = pl.pos.x - p.x, dz = pl.pos.z - p.z;
     const dist = Math.hypot(dx, dz) || 1e-3;
     // 너무 멀어지면(월드가 안 만들어진 곳) 없앤다: 웨이브가 다시 보낸다
@@ -62,7 +67,7 @@ function updateEnemies(dt) {
     if (e.atkT > 0) {
       e.atkT -= dt;
       if (e.atkT <= 0) { e.atkAnim = 1; if (playerOk) enemyAttack(e, dist, dx, dz); e.cd = T.cd; }
-    } else if (playerOk && e.cd <= 0 && e.onGround && e.stun <= 0) {
+    } else if (playerOk && e.cd <= 0 && e.onGround && e.stun <= 0 && !(e.frozen > 0)) {
       const ddy = pl.pos.y - p.y;
       if (T.ranged) {
         if (dist < T.range && dist > 3) {
@@ -95,7 +100,7 @@ function updateEnemies(dt) {
     if (e.stun > 0) { tx = 0; tz = 0; }
     e.vel.x += (tx - e.vel.x) * k; e.vel.z += (tz - e.vel.z) * k;
     e.vel.y = Math.max(-40, e.vel.y - GRAV * dt);
-    if (want !== 0 || dist < 6) { const ty = Math.atan2(dx, dz); let dy = ty - e.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); e.yaw += dy * Math.min(1, dt * 8); }
+    if ((want !== 0 || dist < 6) && !(e.frozen > 0)) { const ty = Math.atan2(dx, dz); let dy = ty - e.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); e.yaw += dy * Math.min(1, dt * 8); }
 
     // 이동 (축마다, 1칸 턱은 올라섬)
     let blocked = false;

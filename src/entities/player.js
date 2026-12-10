@@ -84,13 +84,16 @@ function updatePlayer(dt) {
   if (dashQ > 0 && dashCd <= 0 && !(act && act.busy)) { dashQ = 0; dash(); }
   pl.vel.y = Math.max(-45, pl.vel.y - GRAV * dt);
   const p = pl.pos;
+  // 한 칸 턱은 점프 없이 올라간다. 방금 턱을 올랐거나 살짝 떨어지는 중(0.15초)이어도 허용
+  pl.gT = pl.onGround ? 0 : (pl.gT || 0) + dt;
+  const canStep = pl.onGround || (pl.gT < 0.15 && pl.vel.y <= 0.5);
   const nx = p.x + pl.vel.x * dt;
   if (!collides(nx, p.y, p.z)) p.x = nx;
-  else if (pl.onGround && !collides(nx, p.y + 1.02, p.z) && !collides(p.x, p.y + 1.02, p.z)) { p.y += 1.02; p.x = nx; }
+  else if (canStep && !collides(nx, p.y + 1.02, p.z) && !collides(p.x, p.y + 1.02, p.z)) { p.y = Math.floor(p.y + 0.02) + 1.02; p.x = nx; pl.vel.y = Math.max(pl.vel.y, 0); }
   else pl.vel.x = 0;
   const nz = p.z + pl.vel.z * dt;
   if (!collides(p.x, p.y, nz)) p.z = nz;
-  else if (pl.onGround && !collides(p.x, p.y + 1.02, nz) && !collides(p.x, p.y + 1.02, p.z)) { p.y += 1.02; p.z = nz; }
+  else if (canStep && !collides(p.x, p.y + 1.02, nz) && !collides(p.x, p.y + 1.02, p.z)) { p.y = Math.floor(p.y + 0.02) + 1.02; p.z = nz; pl.vel.y = Math.max(pl.vel.y, 0); }
   else pl.vel.z = 0;
   const ny = p.y + pl.vel.y * dt;
   if (!collides(p.x, ny, p.z)) { p.y = ny; pl.onGround = false; }

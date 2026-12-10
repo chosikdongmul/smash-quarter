@@ -3,6 +3,10 @@
 
 // ================= 직업과 기술 =================
 const ICON = {
+  radiant: '<path d="M12 1.5 L14 5 V16 H10 V5 Z" fill="currentColor" stroke="none"/><path d="M7 16.5 H17 M12 17 V22.5" stroke-width="2.2" stroke-linecap="round"/><path d="M3 4 L6 6 M21 4 L18 6 M2 10 H5 M22 10 H19" stroke-width="1.6" stroke-linecap="round"/>',
+  graviton: '<circle cx="12" cy="12" r="10" stroke-width="1.6"/><path d="M12 2.5 L20.2 16.7 H3.8 Z M12 21.5 L3.8 7.3 H20.2 Z" stroke-width="1.3"/><rect x="10" y="9" width="4" height="4" fill="currentColor" stroke="none"/><rect x="5.5" y="4" width="2.4" height="2.4" fill="currentColor" stroke="none"/><rect x="16.5" y="5" width="2.4" height="2.4" fill="currentColor" stroke="none"/>',
+  mecha: '<rect x="8" y="3" width="8" height="7" rx="1" fill="currentColor" stroke="none"/><rect x="3.5" y="4" width="3.5" height="3.5" fill="currentColor" stroke="none"/><rect x="17" y="4" width="3.5" height="3.5" fill="currentColor" stroke="none"/><path d="M4.5 8 V14 M19.5 8 V14 M10 10 L8.5 21 M14 10 L15.5 21 M6.5 21 H10.5 M13.5 21 H17.5" stroke-width="2" stroke-linecap="round"/><rect x="10" y="5" width="4" height="1.4" fill="#1b2030" stroke="none"/>',
+  heavenfall: '<path d="M2 21 L22 3" stroke-width="2.4" stroke-linecap="round"/><path d="M5 22 L8 17 L6 14 M14 22 L12 17 L15 13 M19 21 L17 16" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
   shuriken: '<path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="#222" stroke="none"/>',
   issen: '<path d="M3 17 L21 6" stroke-width="2.6" stroke-linecap="round"/><path d="M3 13 L12 8 M8 20 L19 13" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>',
   assassin: '<path d="M5 14 L19 22 M19 14 L5 22" stroke-width="2.6" stroke-linecap="round"/><path d="M12 2 V10 M9 7 L12 10 L15 7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -42,28 +46,32 @@ const CLASSES = {
     { id: 'crusher', name: '크래셔', tip: '크래셔 — 기를 모았다가 앞쪽 부채꼴에 검기를 난무시킵니다', cd: 3.0, aim: 'none' },
     { id: 'leap', name: '유성돌격', tip: '유성돌격 — 하늘로 솟구쳤다가 유성처럼 내리꽂힙니다', cd: 1.5, aim: 'leap', R: 5.4 },
     { id: 'dragon', name: '드래곤모드', tip: '드래곤모드 — 7초간 빨라지고 주변을 기로 끊임없이 공격합니다', cd: 12, aim: 'none', lock: 0.6 },
-    { id: 'bloody', name: '블러디 크래셔', tip: '진필살기 블러디 크래셔 — 기를 끌어모아 사방팔방 붉은 검기를 방출합니다', cd: 15, aim: 'self', R: 18, lock: 0.5, ult: true }] },
+    { id: 'bloody', name: '블러디 크래셔', tip: '진필살기 블러디 크래셔 — 기를 끌어모아 사방팔방 붉은 검기를 방출합니다', cd: 15, aim: 'self', R: 18, lock: 0.5, ult: true },
+    { id: 'radiant', name: '천단', tip: '각성기 천단 — 기를 모아 빛의 거대검을 빚어내고, 번쩍이는 순간 커서 쪽으로 내리쳐 앞을 통째로 날려 버립니다', cd: 30, aim: 'none', lock: 0.5, awk: true }] },
   mage: { name: '마법사', skills: [
     { id: 'fireball', name: '화염구', tip: '화염구 — 터지는 불덩이를 날립니다', cd: 0.4, aim: 'ring', R: 3.6 },
     { id: 'lightning', name: '번개', tip: '번개 — 벼락이 내리꽂히고 주변으로 번집니다', cd: 0.75, aim: 'ring', R: 2.8 },
-    { id: 'frost', name: '프로스트 노바', tip: '프로스트 노바 — 땅을 얼립니다. 언 곳을 한 번 때리면 이어진 얼음이 우수수 부서집니다', cd: 2.2, aim: 'ring', R: 6.5 },
+    { id: 'frost', name: '프로스트 노바', tip: '프로스트 노바 — 가운데부터 얼음 필드가 번지고 얼음꽃이 피어납니다. 안의 적은 얼었다가 꽃이 깨질 때 함께 산산조각. 언 땅을 때리면 우수수 부서집니다', cd: 3.0, aim: 'ring', R: 9.6 },
     { id: 'meteor', name: '메테오', tip: '메테오 — 하늘에서 거대한 운석이 떨어집니다', cd: 1.6, aim: 'ring', R: 7.5 },
     { id: 'blackhole', name: '블랙홀', tip: '블랙홀 — 주변을 빨아들인 뒤 폭발합니다', cd: 3.4, aim: 'ring', R: 5.5 },
-    { id: 'cosmic', name: '코즈믹 브레이크', tip: '진필살기 코즈믹 브레이크 — 블랙홀이 순식간에 생겨나 주변을 통째로 소멸시킵니다', cd: 15, aim: 'ring', R: 13, lock: 0.5, ult: true }] },
+    { id: 'cosmic', name: '코즈믹 브레이크', tip: '진필살기 코즈믹 브레이크 — 블랙홀이 순식간에 생겨나 주변을 통째로 소멸시킵니다', cd: 15, aim: 'ring', R: 13, lock: 0.5, ult: true },
+    { id: 'graviton', name: '그라비톤 레퀴엠', tip: '각성기 그라비톤 레퀴엠 — 땅을 내리쳐 블록과 적을 무중력으로 띄우고, 거대한 마법진을 그어 모든 것을 한 점으로 모아 내리꽂습니다', cd: 30, aim: 'ring', R: 11.2, lock: 0.5, awk: true }] },
   rogue: { name: '도적', skills: [
     { id: 'shuriken', name: '표창', tip: '표창 날리기 — 표창 세 개를 슈슈슉 던집니다', cd: 0.35, aim: 'box', lock: 0.15 },
     { id: 'issen', name: '일섬', tip: '일섬 — 커서 쪽으로 최대 거리를 순식간에 돌진, 뒤따라온 거대한 칼날 검기가 길을 통째로 가릅니다', cd: 1.1, aim: 'none', range: 17, lock: 0.1 },
     { id: 'assassin', name: '암살격', tip: '암살격 — 하늘 높이 순간이동한 뒤 핏빛에 휘감겨 내리꽂힙니다. 내려오는 동안 커서 쪽으로 방향을 틀 수 있습니다', cd: 2.4, aim: 'leap', R: 9, range: 26, lock: 0.1 },
     { id: 'finalhit', name: '파이널 히트', tip: '파이널 히트 — 커서 쪽으로 다섯 번 순간이동, 이동할 때마다 한 박자 뒤 베이고 마지막에 지나온 길이 전부 터집니다', cd: 4.5, aim: 'none', lock: 0.1 },
     { id: 'tag', name: '기폭찰', tip: '기폭찰 — 부적을 흩뿌려 붙입니다. 적에게 붙으면 따라다니다 연달아 터집니다', cd: 2.4, aim: 'ring', R: 4.5 },
-    { id: 'shadow', name: '그림자 군단', tip: '진필살기 그림자 군단 — 모습을 감추고 그림자 군단을 불러 범위 안을 쉴 새 없이 휘저어 몰살합니다', cd: 15, aim: 'ring', R: 12, lock: 0.3, ult: true }] },
+    { id: 'shadow', name: '그림자 군단', tip: '진필살기 그림자 군단 — 모습을 감추고 그림자 군단을 불러 범위 안을 쉴 새 없이 휘저어 몰살합니다', cd: 15, aim: 'ring', R: 12, lock: 0.3, ult: true },
+    { id: 'heavenfall', name: '천붕', tip: '각성기 천붕 — 한 줄기 빛만 남기고 커서 쪽 끝까지 베고 지나간 뒤, 칼을 거두는 순간 그 선을 따라 땅이 갈라져 무너집니다', cd: 30, aim: 'none', lock: 0.5, awk: true }] },
   gunner: { name: '거너', skills: [
     { id: 'sniper', name: '중저격총', tip: '중저격총 — 초장거리 대구경 저격. 맞은 곳이 자잘하게 연쇄 폭발합니다', cd: 1.1, aim: 'box', lock: 0.35 },
     { id: 'bazooka', name: '레이저 바주카', tip: '레이저 바주카 — 누르고 있으면 충전, 떼면 발사. 충전할수록 굵고 길고 크게 밀려납니다', cd: 1.2, aim: 'box', hold: true, lock: 0.2 },
     { id: 'qbomb', name: '양자폭탄', tip: '양자폭탄 — 폭격기를 불러 조준한 곳에 거대 폭탄을 떨어뜨립니다', cd: 7, aim: 'ring', R: 8, lock: 0.4 },
     { id: 'gatling', name: '개틀링 건', tip: '개틀링 건 — 땅에 꽂히는 개틀링을 불러 커서 쪽으로 쏩니다. 과열되면 멈춥니다', cd: 9, aim: 'none', lock: 0.3 },
     { id: 'flamer', name: '화염강타', tip: '화염강타 — 누르고 있으면 어마어마한 불꽃을 뿜습니다 (쏘면서 이동 가능)', cd: 0.05, aim: 'box', move: true },
-    { id: 'satellite', name: '새틀라이트 빔', tip: '진필살기 새틀라이트 빔 — 우클릭한 채로 땅에 선을 그으면 위성 빔이 그 선을 따라 내리꽂힙니다', cd: 15, aim: 'draw', R: 2.4, lock: 0.5, ult: true }] },
+    { id: 'satellite', name: '새틀라이트 빔', tip: '진필살기 새틀라이트 빔 — 우클릭한 채로 땅에 선을 그으면 위성 빔이 그 선을 따라 내리꽂힙니다', cd: 15, aim: 'draw', R: 2.4, lock: 0.5, ult: true },
+    { id: 'mecha', name: '기갑강림', tip: '각성기 기갑강림 — 디지털 차원문 너머에서 거대 이족보행 메카를 불러냅니다. 미사일·양팔 캐논·가슴 주포로 주변을 쓸어버립니다', cd: 30, aim: 'ring', R: 6, lock: 0.5, awk: true }] },
 };
 let cls = 'warrior', skills = CLASSES.warrior.skills, cds = [0, 0, 0, 0, 0, 0], cdEls = [], slotCd = [];
 let tool = 0, firing = false, started = false, pickerOpen = true;

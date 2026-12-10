@@ -31,7 +31,7 @@ function setClass(c) {
   cls = c; skills = CLASSES[c].skills;
   cds = skills.map(() => 0); slotCd = skills.map(() => -1);
   hotbar.innerHTML = skills.map((t, i) =>
-    `<button class="slot${t.ult ? ' ult' : ''}" type="button" data-i="${i}" aria-label="${t.name}"><kbd>${t.ult ? 'F' : i + 1}</kbd><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t.id]}</svg>${t.name}<span class="cdv"></span></button>`).join('');
+    `<button class="slot${t.ult ? ' ult' : ''}${t.awk ? ' awk' : ''}" type="button" data-i="${i}" aria-label="${t.name}"><kbd>${t.ult ? 'F' : t.awk ? 'G' : i + 1}</kbd><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t.id]}</svg>${t.name}<span class="cdv"></span></button>`).join('');
   cdEls = [...hotbar.querySelectorAll('.cdv')];
   if (act) endAct();
   endDragon(); satClear(); bzStop(); ultDimSet(0);
@@ -52,7 +52,12 @@ function openPicker() {
   startEl.classList.remove('hide');
   const b = startEl.querySelector(`.cls.${cls}`); if (b) b.focus();
 }
-function closePicker() { pickerOpen = false; startEl.classList.add('hide'); }
+// 3인칭이면 바로 마우스를 잠근다 (클릭·키 입력 처리 안에서 불러야 브라우저가 허락한다)
+function lockMouse() {
+  if (viewMode !== 'tps' || !started || pickerOpen || document.pointerLockElement === gameEl) return;
+  try { const p = gameEl.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) {}
+}
+function closePicker() { pickerOpen = false; startEl.classList.add('hide'); lockMouse(); }
 startEl.addEventListener('click', e => {
   const b = e.target.closest('.cls');
   if (!b) return;

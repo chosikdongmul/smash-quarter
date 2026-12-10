@@ -68,6 +68,8 @@ function updateFx(dt) {
       const j = FX.indexOf(f);
       if (j >= 0) FX.splice(j, 1);
       if (f.mesh) { scene.remove(f.mesh); f.mesh.material.dispose(); }
+      // 끝난 효과도 정리 함수를 꼭 부른다 (빛·메시가 남던 문제)
+      if (f.dispose && !f.disposed) { f.disposed = true; f.dispose(); }
     }
   }
 }
@@ -77,7 +79,7 @@ function fxMat(color, map, opacity = 1) {
 }
 // 퍼져 나가는 충격파 고리 (dir 없으면 땅과 평행)
 function shockwave(x, y, z, o = {}) {
-  const r0 = o.r0 ?? 0.5, r1 = o.r1 ?? 10, dur = o.dur ?? 0.4, op = o.opacity ?? 1;
+  const r0 = o.r0 ?? 0.5, r1 = (o.r1 ?? 10) * SKL, dur = o.dur ?? 0.4, op = o.opacity ?? 1;
   const m = new THREE.Mesh(fxPlane, fxMat(o.color ?? 0xffffff, ringTex, op));
   m.position.set(x, y, z);
   if (o.dir) m.quaternion.setFromUnitVectors(Z_AXIS, o.dir); else m.rotation.x = -Math.PI / 2;
@@ -93,7 +95,7 @@ function shockwave(x, y, z, o = {}) {
 }
 // 땅을 쓸고 지나가는 바람 벽 (원통)
 function windWall(x, y, z, o = {}) {
-  const r0 = o.r0 ?? 1, r1 = o.r1 ?? 10, h = o.h ?? 2.5, dur = o.dur ?? 0.5, op = o.opacity ?? 0.9;
+  const r0 = o.r0 ?? 1, r1 = (o.r1 ?? 10) * SKL, h = (o.h ?? 2.5) * SKL, dur = o.dur ?? 0.5, op = o.opacity ?? 0.9;
   const m = new THREE.Mesh(fxCyl, fxMat(o.color ?? 0xffffff, streakTex, op));
   m.position.set(x, y, z);
   m.rotation.y = Math.random() * 6;
@@ -249,7 +251,7 @@ function slashFx(x, y, z, yaw, o = {}) {
 }
 // 세로로 솟는 빛기둥
 function pillar(x, y, z, o = {}) {
-  const r = o.r ?? 1, h = o.h ?? 10, dur = o.dur ?? 0.4, op = o.opacity ?? 0.9;
+  const r = (o.r ?? 1) * SKL, h = (o.h ?? 10) * SKL, dur = o.dur ?? 0.4, op = o.opacity ?? 0.9;
   const m = new THREE.Mesh(fxCyl, fxMat(o.color ?? 0xffd27a, streakTex, op));
   m.position.set(x, y + h / 2, z); m.scale.set(r, h, r);
   scene.add(m);
@@ -301,7 +303,8 @@ const TRAIL_FS = 'uniform vec3 uColor, uCoreCol; uniform float uHead, uOp, uHard
   '  #include <colorspace_fragment>\n}';
 const _tb = new THREE.Matrix4(), _tx = new V3(), _ty = new V3(), _tz = new V3();
 function swordTrail(cx, cy, cz, R, mid, span, o = {}) {
-  const dur = o.dur ?? 0.24, draw = o.draw ?? 0.08, w = (o.w ?? 0.2) * (o.solid ? 1.2 : 1);
+  R *= SKL;
+  const dur = o.dur ?? 0.24, draw = o.draw ?? 0.08, w = (o.w ?? 0.2) * (o.solid ? 1.2 : 1) * SKL;
   let tilt = o.tilt ?? 0;
   // minY: 궤적 끝이 이 높이 밑으로 내려가지 않게 기울기를 줄인다
   if (o.minY !== undefined) { const mx = Math.asin(Math.min(1, Math.max(0, cy - o.minY) / R)); if (Math.abs(tilt) > mx) tilt = Math.sign(tilt) * mx; }
@@ -333,6 +336,7 @@ const hexCss = h => '#' + h.toString(16).padStart(6, '0');
 const hexRgb = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 // 필살기급 착탄 연출: 임팩트 프레임 + 빛기둥 + 2중 충격파 + 바람 벽 + 지면 파동
 function ultImpact(x, y, z, R, color, lvl = 1) {
+  // 크기 배율(SKL)은 안에서 부르는 shockwave·pillar·groundWave가 각자 곱한다
   impactFrame(0.03 + 0.02 * lvl);
   hitstop = Math.max(hitstop, 0.04 + 0.03 * lvl); zoomPunch = Math.max(zoomPunch, 0.05 * lvl);
   shake = Math.max(shake, 0.6 + 0.5 * lvl);
@@ -363,7 +367,7 @@ function runeCircle(x, y, z, n, R, color, dur = 0.5) {
 // 땅이 물결처럼 들썩임
 function kickSurface(x, cy, z, p, dx, dz) {
   const yt = Math.floor(cy);
-  for (let y = Math.min(H - 1, yt + 3); y >= Math.max(1, yt - 4); y--) {
+  for (let y = Math.min(H - 1, yt + 3); y >= Math.max(1, yt - 4, floorY(x, z)); y--) {
     const id = get(x, y, z);
     if (!id) continue;
     const col = voxelColor(x, y, z, id);
@@ -376,6 +380,7 @@ function kickSurface(x, cy, z, p, dx, dz) {
   }
 }
 function groundWave(cx, cy, cz, rMax, dur, power) {
+  rMax *= SKL;
   addFx({ r: 2.5, update(f) {
     const k = Math.min(1, f.t / dur), r = 2.5 + (rMax - 2.5) * (1 - (1 - k) ** 2);
     for (let rr = Math.ceil(f.r); rr <= r; rr++) {
@@ -407,6 +412,7 @@ const lensGeo = (() => {
   return g;
 })();
 function slashMark(ax, ay, az, bx, by, bz, W, o = {}) {
+  W *= SKL;
   const L = Math.hypot(bx - ax, by - ay, bz - az);
   if (L < 0.3) return;
   // 굵기가 고른 빛줄기라 같은 W면 렌즈 모양보다 두꺼워 보인다: 0.6배

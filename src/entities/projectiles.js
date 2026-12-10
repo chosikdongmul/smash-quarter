@@ -62,11 +62,16 @@ function updateProjectiles(dt) {
         }
       }
     } else {
+      // 표적을 따라 꺾는다 (메테오 등)
+      if (p.lock && followLock(p.lock, p.tgt, dt, 24)) {
+        p.dir.set(p.tgt.x - p.pos.x, p.tgt.y + 0.5 - p.pos.y, p.tgt.z - p.pos.z).normalize();
+        if (p.warn) p.warn.position.set(p.tgt.x, p.tgt.y + 0.08, p.tgt.z);
+      }
       const step = p.speed * dt, n = Math.ceil(step / 0.25), sub = step / n;
       for (let k = 0; k < n; k++) {
         p.pos.addScaledVector(p.dir, sub);
         const cx = Math.floor(p.pos.x), cy = Math.floor(p.pos.y), cz = Math.floor(p.pos.z), id = get(cx, cy, cz);
-        if (id && p.type === 'meteor' && MAT[id].hard < 0.1) {
+        if (id && p.type === 'meteor' && MAT[id].hard < 0.1 && breakable(cx, cy, cz)) {
           setV(cx, cy, cz, 0); destroyed++;
           if (id === TNT) triggerTNT(cx + 0.5, cy + 0.5, cz + 0.5);
           spawnDebris(cx + 0.5, cy + 0.5, cz + 0.5, (Math.random() - 0.5) * 8, 4 + Math.random() * 4, (Math.random() - 0.5) * 8, voxelColor(cx, cy, cz, id), 0.6);

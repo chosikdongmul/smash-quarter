@@ -63,7 +63,7 @@ SK.meteor = () => {
   const warn = new THREE.Mesh(ring.geometry, new THREE.MeshBasicMaterial({ color: 0xff3b2f, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
   warn.position.copy(tgt); warn.position.y += 0.08; warn.quaternion.setFromUnitVectors(Z_AXIS, Y_AXIS); warn.scale.setScalar(7.5);
   scene.add(warn);
-  projs.push({ type: 'meteor', mesh, warn, pos: start, dir: from.clone().negate(), speed: 70, t: 0, life: 3, R: 7.5, power: 1.9, debris: 520, ult: 0xff6a1a, lvl: 2 });
+  projs.push({ type: 'meteor', mesh, warn, lock: lockNear(tgt, 8), tgt: tgt.clone(), pos: start, dir: from.clone().negate(), speed: 70, t: 0, life: 3, R: 7.5, power: 1.9, debris: 520, ult: 0xff6a1a, lvl: 2 });
   runeCircle(tgt.x, tgt.y + 0.12, tgt.z, Y_AXIS, 9, 0xff5a2a, 1.3);
   const o = tipPos(); pillar(o.x, o.y - 1, o.z, { r: 0.5, h: 20, dur: 0.5, color: 0xffa060 });
   sWhoosh(1);
@@ -75,7 +75,7 @@ function eatBlocks(c, R) {
     do { dx = rnd(1); dy = rnd(1); dz = rnd(1); } while (dx * dx + dy * dy + dz * dz > 1);
     const x = Math.floor(c.x + dx * R), y = Math.floor(c.y + dy * R), z = Math.floor(c.z + dz * R);
     const id = get(x, y, z);
-    if (!id || id === BEDROCK) continue;
+    if (!id || id === BEDROCK || !breakable(x, y, z)) continue;
     setV(x, y, z, 0); destroyed++;
     if (id === TNT) triggerTNT(x + 0.5, y + 0.5, z + 0.5);
     if (Math.random() < 0.8) {
@@ -156,35 +156,124 @@ function sShatter() {
   tone(t, 0.09, 2000 + Math.random() * 1600, 1400, 0.07, 'triangle');
 }
 const ICE_COL = [0.72, 0.9, 1];
-function freezeShell(c, r0, r1) {
+// 프로스트 노바: 가운데부터 촤라라락 번지는 얼음 필드 → 가운데 얼음꽃이 피어남 → 필드 안의 적은 꽁꽁 언다
+// → 잠시 뒤 얼음꽃이 깨지며 얼어 있는 적도 함께 산산조각
+const FROST_R = 12, FROST_SPREAD = 0.6, FROST_HOLD = 2.4;
+const shardGeo = new THREE.OctahedronGeometry(0.5, 0);
+const shardMat = new THREE.MeshLambertMaterial({ color: 0xcdeeff, emissive: 0x3a86b8, transparent: true, opacity: 0.85 });
+const flowerMat = new THREE.MeshLambertMaterial({ color: 0xe4f6ff, emissive: 0x4aa0d8, transparent: true, opacity: 0.9 });
+// (x, z)에서 yRef 근처의 땅 높이 (위에서부터 처음 만나는 블록 위)
+function surfY(x, z, yRef) {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  for (let y = Math.min(H - 1, Math.floor(yRef) + 4); y > Math.max(0, yRef - 6); y--) if (get(ix, y, iz)) return y + 1;
+  return yRef;
+}
+// 고리 하나를 얼린다: 땅 윗면 근처 블록만 (필드)
+function freezeRing(c, r0, r1) {
   const R = Math.ceil(r1);
-  for (let y = Math.max(1, Math.floor(c.y - R)); y <= Math.min(H - 1, Math.floor(c.y + R)); y++)
-    for (let z = Math.floor(c.z - R); z <= Math.floor(c.z + R); z++)
-      for (let x = Math.floor(c.x - R); x <= Math.floor(c.x + R); x++) {
-        const dx = x + 0.5 - c.x, dy = (y + 0.5 - c.y) * 1.15, dz = z + 0.5 - c.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (d < r0 || d >= r1) continue;
+  for (let z = Math.floor(c.z - R); z <= Math.floor(c.z + R); z++)
+    for (let x = Math.floor(c.x - R); x <= Math.floor(c.x + R); x++) {
+      const d = Math.hypot(x + 0.5 - c.x, z + 0.5 - c.z);
+      if (d < r0 || d >= r1) continue;
+      for (let y = Math.max(1, Math.floor(c.y) - 2); y <= Math.min(H - 1, Math.floor(c.y) + 3); y++) {
         const id = get(x, y, z);
         if (!id || id === BEDROCK || id === ICE) continue;
+        // 땅속 깊은 곳은 그대로: 위가 비었거나 옆이 빈 블록만 (겉면)
+        if (get(x, y + 1, z) && get(x + 1, y, z) && get(x - 1, y, z) && get(x, y, z + 1) && get(x, y, z - 1)) continue;
         setV(x, y, z, ICE);
-        if (Math.random() < 0.03) spawnP(GLOW, x + 0.5, y + 1, z + 0.5, rnd(1), 1.5 + Math.random() * 2, rnd(1), 0.6, 0.2, 0.03, ICE_COL);
       }
+    }
+}
+// 땅에서 비스듬히 솟는 얼음 결정 하나 (필드가 끝날 때 가라앉는다)
+function iceShard(x, y, z, s, outA, life) {
+  const m = new THREE.Mesh(shardGeo, shardMat);
+  m.position.set(x, y, z);
+  m.rotation.set(Math.cos(outA) * 0.5 + rnd(0.25), Math.random() * 6, -Math.sin(outA) * 0.5 + rnd(0.25), 'YXZ');
+  const sx = s * (0.35 + Math.random() * 0.2), sy = s * (1 + Math.random() * 0.8);
+  m.scale.set(0.01, 0.01, 0.01);
+  scene.add(m);
+  addFx({ dispose: () => scene.remove(m), update(f) {
+    const k = f.t < 0.12 ? f.t / 0.12 : f.t > life ? 1 - (f.t - life) / 0.25 : 1;
+    if (k <= 0) { scene.remove(m); return false; }
+    const g = f.t < 0.12 ? 1 + Math.sin(k * Math.PI) * 0.25 : 1;
+    m.scale.set(sx * k * g, sy * k * g, sx * k * g);
+    return true;
+  } });
+}
+// 가운데 얼음꽃: 꽃잎 두 겹 + 가운데 기둥. 피어났다가 life초 뒤 산산조각
+function iceFlower(x, y, z, life) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  const petal = (len, wid, tilt, yaw, h) => {
+    const p = new THREE.Group(); p.rotation.set(0, yaw, 0); g.add(p);
+    const m = new THREE.Mesh(shardGeo, flowerMat);
+    m.scale.set(wid, len, wid * 0.55); m.position.set(0, h, 0);
+    m.rotation.x = tilt; m.position.z = Math.sin(tilt) * len * 0.5; m.position.y = h + Math.cos(tilt) * len * 0.5;
+    p.add(m);
+  };
+  for (let i = 0; i < 8; i++) petal(3.2, 1.2, 1.15, i / 8 * Math.PI * 2, 0.1);                  // 바깥 꽃잎 (넓게 눕힘)
+  for (let i = 0; i < 6; i++) petal(3.0, 0.9, 0.6, (i + 0.5) / 6 * Math.PI * 2, 0.3);           // 안쪽 꽃잎 (세움)
+  for (let i = 0; i < 3; i++) petal(2.2, 0.55, 0.25, i / 3 * Math.PI * 2 + 0.4, 0.6);           // 꽃술
+  const core = new THREE.Mesh(shardGeo, flowerMat); core.scale.set(0.8, 4.2, 0.8); core.position.y = 2.2; g.add(core);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x9fe0ff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  glow.position.y = 2; glow.scale.setScalar(7); g.add(glow);
+  g.scale.setScalar(0.01);
+  scene.add(g);
+  const kill = () => { scene.remove(g); glow.material.dispose(); };
+  addFx({ dispose: kill, update(f) {
+    // 툭 튀어나오듯 피어난다 (살짝 넘쳤다 돌아옴)
+    const k = Math.min(1, f.t / 0.35), s = k < 1 ? 1 - Math.pow(1 - k, 3) + Math.sin(k * Math.PI) * 0.18 : 1;
+    g.scale.setScalar(Math.max(0.01, s * 1.35));
+    g.rotation.y += 0.004;
+    glow.material.opacity = 0.55 + Math.sin(f.t * 6) * 0.15;
+    if (f.t >= life) { kill(); return false; }
+    return true;
+  } });
 }
 SK.frost = () => {
   castAct('push', 0.45); castGlow = 1;
-  const c = groundPoint(aim.p, aim.n);
-  runeCircle(c.x, c.y + 0.12, c.z, Y_AXIS, 6.5, 0x9fe0ff, 0.9);
+  const c = groundPoint(aim.p, aim.n), R = FROST_R, N = 14;
+  runeCircle(c.x, c.y + 0.12, c.z, Y_AXIS, 3, 0x9fe0ff, 0.6);
   sFrost();
-  const R = 6.5, shells = [0, 2.5, 4.5, R];
-  for (let i = 0; i < 3; i++) later(i * 0.07, () => freezeShell(c, shells[i], shells[i + 1]));
-  shockwave(c.x, c.y + 0.2, c.z, { r1: R * 2, dur: 0.45, color: 0xbfe8ff });
-  windWall(c.x, c.y, c.z, { r0: 1, r1: R * 1.4, h: 2.2, dur: 0.6, color: 0xd8f2ff, opacity: 0.7 });
-  for (let k = 0; k < 40; k++) {
-    const a = Math.random() * Math.PI * 2, sp = 6 + Math.random() * 8;
-    spawnP(GLOW, c.x, c.y + 0.4, c.z, Math.cos(a) * sp, 1 + Math.random() * 3, Math.sin(a) * sp, 0.5 + Math.random() * 0.3, 0.25, 0.04, ICE_COL);
-  }
-  for (let k = 0; k < 14; k++) spawnP(SMOKE, c.x + rnd(R), c.y + 0.3, c.z + rnd(R), rnd(1), 0.6, rnd(1), 1.4, 1.2, 2.4, [0.9, 0.97, 1]);
-  lightPulse(c.x, c.y + 1, c.z, R, 0x9fe0ff, 120);
-  shake = Math.max(shake, 0.35);
+  // 1. 가운데부터 고리를 하나씩 얼리며 번진다 (촤라라락)
+  for (let i = 0; i < N; i++) later(i * FROST_SPREAD / N, () => {
+    const r0 = i / N * R, r1 = (i + 1) / N * R, life = FROST_HOLD - i * FROST_SPREAD / N;
+    freezeRing(c, r0, r1);
+    // 번지는 앞자락에 솟는 얼음 결정
+    const n = Math.round(3 + r1 * 1.3);
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * Math.PI * 2, r = r0 + Math.random() * (r1 - r0), x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+      iceShard(x, surfY(x, z, c.y), z, 0.6 + Math.random() * 0.9 * (1 - r / R * 0.5), a, life);
+    }
+    for (let k = 0; k < 6; k++) {
+      const a = Math.random() * Math.PI * 2, x = c.x + Math.cos(a) * r1, z = c.z + Math.sin(a) * r1;
+      spawnP(GLOW, x, c.y + 0.3, z, Math.cos(a) * 4, 1 + Math.random() * 2, Math.sin(a) * 4, 0.4, 0.25, 0.04, ICE_COL);
+    }
+    // 앞자락이 지나간 적은 꽁꽁 언다
+    if (typeof enemies !== 'undefined') for (const e of enemies) {
+      if (e.dead || e.frozen > 0) continue;
+      const d = Math.hypot(e.pos.x - c.x, e.pos.z - c.z);
+      if (d < r1 + e.r && Math.abs(e.pos.y - c.y) < 4) { e.hit(10, new V3(0, 1, 0)); freezeEnemy(e, life + 0.2); }
+    }
+    if (i % 3 === 0) sShatter();
+  });
+  shockwave(c.x, c.y + 0.15, c.z, { r1: R * 2.1, dur: FROST_SPREAD + 0.2, color: 0xbfe8ff });
+  // 2. 가운데 얼음꽃
+  later(0.12, () => {
+    iceFlower(c.x, c.y, c.z, FROST_HOLD);
+    lightPulse(c.x, c.y + 2, c.z, R, 0x9fe0ff, 140);
+    for (let k = 0; k < 24; k++) { const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 5; spawnP(GLOW, c.x, c.y + 1.5, c.z, Math.cos(a) * sp, 2 + Math.random() * 5, Math.sin(a) * sp, 0.6, 0.3, 0.04, ICE_COL); }
+  });
+  for (let k = 0; k < 10; k++) spawnP(SMOKE, c.x + rnd(R), c.y + 0.3, c.z + rnd(R), rnd(1), 0.4, rnd(1), 1.6, 1.4, 2.6, [0.9, 0.97, 1]);
+  // 3. 얼음꽃이 깨지며, 얼어 있는 적도 함께 산산조각
+  later(FROST_HOLD, () => {
+    for (let k = 0; k < 30; k++) spawnDebris(c.x + rnd(1.5), c.y + 0.5 + Math.random() * 4, c.z + rnd(1.5), rnd(9), 3 + Math.random() * 7, rnd(9), [0.8, 0.93, 1], 0.2 + Math.random() * 0.3, null, 1.8);
+    for (let k = 0; k < 30; k++) { const a = Math.random() * Math.PI * 2, sp = 5 + Math.random() * 8; spawnP(GLOW, c.x, c.y + 2, c.z, Math.cos(a) * sp, 1 + Math.random() * 6, Math.sin(a) * sp, 0.5, 0.3, 0.04, ICE_COL); }
+    shockwave(c.x, c.y + 0.5, c.z, { r1: R * 1.6, dur: 0.35, color: 0xdff4ff });
+    if (typeof enemies !== 'undefined') for (const e of enemies) if (e.frozen > 0 && Math.hypot(e.pos.x - c.x, e.pos.z - c.z) < R + 2) shatterFrozen(e, 30);
+    impactFrame(0.04, '#e6f8ff'); shake = Math.max(shake, 0.7); sShatter();
+  });
+  shake = Math.max(shake, 0.4);
 };
 // 깨진 얼음에서 이어진 얼음으로 한 겹씩 번지며 부서진다 (우수수수)
 const iceFront = [];
@@ -200,7 +289,7 @@ function updateIce(dt) {
     const cx = cur[i], cy = cur[i + 1], cz = cur[i + 2];
     for (const [ax, ay, az] of NB6) {
       const x = cx + ax, y = cy + ay, z = cz + az;
-      if (get(x, y, z) !== ICE) continue;
+      if (get(x, y, z) !== ICE || !breakable(x, y, z)) continue;
       setV(x, y, z, 0); n++;
       iceFront.push(x, y, z);
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
@@ -241,7 +330,7 @@ function annihilate(c, r0, r1) {
         const dx = x + 0.5 - c.x, dy = y + 0.5 - c.y, dz = z + 0.5 - c.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (d < r0 || d >= r1) continue;
         const id = get(x, y, z);
-        if (!id || id === BEDROCK) continue;
+        if (!id || id === BEDROCK || !breakable(x, y, z)) continue;
         setV(x, y, z, 0); n++;
         if (Math.random() < 0.05) {
           const inv = 1 / (d + 0.01);

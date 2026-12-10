@@ -48,7 +48,8 @@ function updateAim() {
   }
   aim.lift = 0;
   // 자동 조준: 커서 근처(화면에서 70px) 적이 있으면 그 적 가슴에 착 붙는다. 한 번 붙으면 110px까지 유지
-  const e = skills[tool] && skills[tool].aim === 'draw' ? null : magnetTarget();
+  const sa = skills[tool] && skills[tool].aim;
+  const e = sa === 'draw' || sa === 'ring' || sa === 'leap' ? null : magnetTarget();
   aim.target = e;
   if (e) { const ch = e.T.h * 0.55; aim.p.set(e.pos.x, e.pos.y + ch, e.pos.z); aim.n.set(0, 1, 0); aim.lift = ch; return; }
   // 바닥 윗면을 겨누면 그 자리에 선 사람의 가슴 높이를 겨눈 것으로 본다
@@ -102,7 +103,7 @@ function updateAimMarker() {
     ring.visible = true;
     ring.position.copy(groundPoint(aim.p, aim.n)); ring.position.y += 0.06;
     ring.quaternion.setFromUnitVectors(Z_AXIS, Y_AXIS);
-    ring.scale.setScalar(s.R);
+    ring.scale.setScalar(s.R * SKL);
   } else if (s.aim === 'draw') {
     ring.visible = true;
     ring.position.copy(groundPoint(aim.p, aim.n)); ring.position.y += 0.06;

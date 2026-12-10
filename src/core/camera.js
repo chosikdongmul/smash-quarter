@@ -41,8 +41,9 @@ function updateCameraTPS(dt) {
 function updateCamera(dt) {
   if (viewMode === 'tps') {
     updateCameraTPS(dt);
-    shake *= Math.exp(-5 * dt);
-    const sh = (calmFx ? shake * 0.3 : shake) * 0.25;
+    shake *= Math.exp(-8 * dt);
+    // 흔들림은 약하게, 상한을 둔다 (큰 기술이 겹쳐도 화면이 요동치지 않게)
+    const sh = Math.min(0.12, (calmFx ? shake * 0.3 : shake) * 0.08);
     if (sh > 0.003) { camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh; camera.position.z += (Math.random() - 0.5) * sh; }
     zoomPunch *= Math.exp(-6 * dt);
     camera.zoom = 1 + (calmFx ? 0 : zoomPunch * 0.6);
@@ -58,8 +59,8 @@ function updateCamera(dt) {
   const dist = 80;
   camera.position.set(camTarget.x + Math.sin(camYaw) * dist, camTarget.y + dist * 0.85, camTarget.z + Math.cos(camYaw) * dist);
   camera.lookAt(camTarget);
-  shake *= Math.exp(-5 * dt);
-  const sh = calmFx ? shake * 0.3 : shake;
+  shake *= Math.exp(-8 * dt);
+  const sh = Math.min(0.5, (calmFx ? shake * 0.3 : shake) * 0.35);
   if (sh > 0.01) {
     camera.position.x += (Math.random() - 0.5) * sh;
     camera.position.y += (Math.random() - 0.5) * sh;

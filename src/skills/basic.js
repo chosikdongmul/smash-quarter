@@ -89,6 +89,7 @@ function useBasic() {
   if (!r) return;
   basicCd = BASIC[cls](r.hd, r.dir);
 }
+const NO_COOLDOWN = true;
 function useSkill(i) {
   const s = skills[i];
   const chest = new V3(pl.pos.x, pl.pos.y + 1.15, pl.pos.z);
@@ -101,7 +102,8 @@ function useSkill(i) {
   pl.yaw = Math.atan2(hd.x, hd.z);
   pg.rotation.y = lerpAngle(pg.rotation.y, pl.yaw, 0.6);
   pg.updateMatrixWorld(true);
-  cds[i] = s.cd;
+  // 쿨타임 없음 (테스트용): 누르고 있으면 0.25초마다 다시 쓴다. 원래대로 하려면 NO_COOLDOWN = false
+  cds[i] = NO_COOLDOWN ? Math.min(s.cd, 0.25) : s.cd;
   if (!s.move) { pl.vel.x = 0; pl.vel.z = 0; castLock = Math.max(castLock, s.lock ?? 0.3); }
   SK[s.id](s, chest, dir, hd);
 }

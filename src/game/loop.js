@@ -9,7 +9,7 @@ newWorld((Math.random() * 1e9) | 0);
 
 function frame(now) {
   requestAnimationFrame(frame);
-  const realDt = Math.min(0.05, (now - last) / 1000);
+  const realDt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
   let dt = realDt;
   if (hitstop > 0) { hitstop -= realDt; dt *= 0.06; }

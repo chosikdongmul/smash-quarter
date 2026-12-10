@@ -49,7 +49,85 @@ eMesh.castShadow = true;
 eMesh.frustumCulled = false;
 eMesh.count = 0;
 scene.add(eMesh);
+// 지형에 가려진 적은 붉은 실루엣으로 보인다 (모양·위치는 eMesh와 같은 버퍼를 쓴다)
+// 실루엣을 먼저(1), 적 본체를 나중에(2) 그려야 적 자기 몸이 실루엣을 가리지 않는다
+const eSil = new THREE.InstancedMesh(eMesh.geometry, new THREE.MeshBasicMaterial({ color: 0xff4a4a, opacity: 0.55, depthWrite: false, depthFunc: THREE.GreaterDepth, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), MAX_E * MAX_PARTS);
+eSil.instanceMatrix = eMesh.instanceMatrix;
+eSil.frustumCulled = false; eSil.count = 0; eSil.renderOrder = 1; eMesh.renderOrder = 2;
+scene.add(eSil);
+// 화면 밖 적: 화면 가장자리에 방향 화살표
+const edgeLayer = document.createElement('div');
+edgeLayer.id = 'edgemarks';
+document.body.appendChild(edgeLayer);
+const edgeMarks = [];
+for (let i = 0; i < 10; i++) { const el = document.createElement('i'); el.style.display = 'none'; edgeLayer.appendChild(el); edgeMarks.push(el); }
+const _edge = new V3();
+function updateEdgeMarks() {
+  const W = innerWidth, Hh = innerHeight, M = 34, list = [];
+  for (const e of enemies) {
+    if (e.dead) continue;
+    _edge.set(e.pos.x, e.pos.y + e.T.h * 0.6, e.pos.z).project(camera);
+    const behind = _edge.z > 1;
+    let x = _edge.x, y = _edge.y;
+    if (behind) { x = -x; y = -y; }
+    if (!behind && Math.abs(x) <= 1 && Math.abs(y) <= 1) continue;
+    list.push([Math.hypot(e.pos.x - pl.pos.x, e.pos.z - pl.pos.z), x, y]);
+  }
+  list.sort((a, b) => a[0] - b[0]);
+  for (let i = 0; i < edgeMarks.length; i++) {
+    const el = edgeMarks[i], m = list[i];
+    if (!m) { el.style.display = 'none'; continue; }
+    // 화면 가운데에서 그 방향으로 쭉 가다 가장자리에 닿는 곳
+    let x = m[1], y = m[2];
+    const k = 1 / Math.max(Math.abs(x), Math.abs(y), 1e-3);
+    x *= k; y *= k;
+    const px = (x * 0.5 + 0.5) * W, py = (-y * 0.5 + 0.5) * Hh;
+    el.style.display = 'block';
+    el.style.transform = `translate(${Math.min(W - M, Math.max(M, px))}px, ${Math.min(Hh - M, Math.max(M, py))}px) rotate(${Math.atan2(x, y)}rad)`;
+    el.style.opacity = Math.max(0.35, 1 - m[0] / 70);
+  }
+}
 let enemyKills = 0;
+// 늦게 터지는 기술: 시전 때 겨눈 자리 근처의 적을 기억해 두고, 터질 때까지 그 적을 따라간다
+function lockNear(p, R) {
+  let best = null, bd = R;
+  for (const e of enemies) {
+    if (e.dead) continue;
+    const d = Math.hypot(e.pos.x - p.x, e.pos.z - p.z);
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+// p(땅 위 점)를 잠근 적 쪽으로 초당 sp만큼 옮긴다. 적이 죽었으면 false
+function followLock(e, p, dt, sp = 30) {
+  if (!e || e.dead) return false;
+  const dx = e.pos.x - p.x, dz = e.pos.z - p.z, d = Math.hypot(dx, dz), m = Math.min(d, sp * dt);
+  if (d > 1e-3) { p.x += dx / d * m; p.z += dz / d * m; }
+  if (e.onGround) p.y += (e.pos.y - p.y) * Math.min(1, dt * 8);
+  return true;
+}
+// 얼어붙은 적을 감싸는 얼음 덩어리 (InstancedMesh 하나)
+const iceShell = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xcdeeff, emissive: 0x2a6a90, transparent: true, opacity: 0.55, depthWrite: false }), MAX_E);
+iceShell.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+iceShell.frustumCulled = false; iceShell.count = 0; iceShell.renderOrder = 3;
+scene.add(iceShell);
+// 빙결: t초 동안 꼼짝 못 함 (공격도 끊김). 맞으면 그대로, 풀리거나 깨지면 얼음 조각이 튄다
+function freezeEnemy(e, t) {
+  if (e.dead) return;
+  if (!(e.frozen > 0)) sparkBurst(e.pos.x, e.pos.y + e.T.h * 0.5, e.pos.z, 8, 6, [0.72, 0.9, 1]);
+  e.frozen = Math.max(e.frozen || 0, t); e.atkT = 0; e.vel.x = e.vel.z = 0;
+}
+function iceBurst(e) {
+  const p = e.pos, h = e.T.h;
+  for (let k = 0; k < 10; k++) spawnDebris(p.x + rnd(e.r), p.y + Math.random() * h, p.z + rnd(e.r), rnd(6), 2 + Math.random() * 5, rnd(6), [0.75, 0.9, 1], 0.15 + Math.random() * 0.2, null, 1.5);
+  sparkBurst(p.x, p.y + h * 0.5, p.z, 10, 9, [0.72, 0.9, 1]);
+}
+// 얼음째 깨뜨린다: 얼음 조각 + 피해
+function shatterFrozen(e, dmg) {
+  if (e.dead || !(e.frozen > 0)) return;
+  e.frozen = 0; iceBurst(e);
+  e.hit(dmg, new V3(0, 1, 0));
+}
 
 function spawnEnemy(type, x, y, z) {
   if (enemies.length >= MAX_E) return null;
@@ -82,12 +160,20 @@ function hitEnemy(e, dmg, dir) {
   e.flash = 0.16;
   // 경직: 공격 준비가 끊기고 잠깐 조종을 잃는다 (방패로 막으면 짧게)
   const st = blocked ? 0.08 : Math.min(0.6, 0.18 + dmg * 0.012) / Math.sqrt(T.mass);
+  // 이미 경직 중(연속으로 맞는 중)이면 거의 안 밀린다 → 후속타가 그대로 들어간다
+  const combo = e.stun > 0.05 || e.frozen > 0;
   e.stun = Math.max(e.stun, st);
   if (!blocked && e.atkT > 0) { e.atkT = 0; e.cd = Math.max(e.cd, 0.5); }
-  const kb = Math.min(20, 4 + dmg * 0.55) / T.mass * (blocked ? 0.4 : 1);
-  e.vel.x += dir.x * kb; e.vel.z += dir.z * kb;
-  e.vel.y = Math.max(e.vel.y, Math.min(12, 3 + Math.max(0, dir.y) * kb) / (blocked ? 2 : 1));
-  e.onGround = false;
+  const kb = Math.min(8, 2 + dmg * 0.18) / T.mass * (blocked ? 0.4 : 1) * (combo ? 0.3 : 1);
+  if (e.frozen > 0) { e.vel.x = e.vel.z = 0; }
+  else {
+    // 누적 속도도 상한을 둔다 (여러 판정이 한꺼번에 들어와도 멀리 날아가지 않게)
+    e.vel.x += dir.x * kb; e.vel.z += dir.z * kb;
+    const hv = Math.hypot(e.vel.x, e.vel.z), cap = 9 / Math.sqrt(T.mass);
+    if (hv > cap) { e.vel.x *= cap / hv; e.vel.z *= cap / hv; }
+    e.vel.y = Math.max(e.vel.y, Math.min(combo ? 2 : 5, 1.5 + Math.max(0, dir.y) * kb) / (blocked ? 2 : 1));
+    e.onGround = false;
+  }
   // 맞은 자리에서 튀는 피와 불꽃 (몸 쪽, 때린 방향 반대에서)
   const hx = p.x - dir.x * T.r, hy = p.y + T.h * 0.55, hz = p.z - dir.z * T.r;
   if (!blocked) {
@@ -145,7 +231,7 @@ function drawEnemies(dt) {
   for (const e of enemies) {
     const T = e.T, cy = Math.cos(e.yaw), sy = Math.sin(e.yaw);
     _eQ.setFromAxisAngle(Y_AXIS, e.yaw);
-    const sw = Math.sin(e.walk) * 0.22, fl = e.flash > 0;
+    const fz = e.frozen > 0, sw = fz ? 0 : Math.sin(e.walk) * 0.22, fl = e.flash > 0 && !fz;
     // 맞은 직후 납작·뚱뚱하게 찌그러졌다 돌아온다
     const sq = Math.max(0, e.flash) / 0.16, sxz = 1 + sq * 0.25, syy = 1 - sq * 0.2;
     if ((e.numT -= dt) <= 0 && e.dmgAcc >= 0.5) { dmgNumber(e.pos.x, e.pos.y + T.h + 0.3, e.pos.z, e.dmgAcc, e.hp <= 0); e.dmgAcc = 0; e.numT = 0.12; }
@@ -161,16 +247,25 @@ function drawEnemies(dt) {
       _eM.compose(_eP, _eQ, _eS);
       eMesh.setMatrixAt(n, _eM);
       const c = T.cols[i];
-      if (fl) _eC.setRGB(1, 0.95, 0.9); else if (e.atkT > 0 && p[7] === 'W') _eC.setRGB(1, 0.45, 0.3); else _eC.setRGB(c[0], c[1], c[2]);
+      if (fz) _eC.setRGB(c[0] * 0.35 + 0.5, c[1] * 0.35 + 0.6, c[2] * 0.3 + 0.7); else if (fl) _eC.setRGB(1, 0.95, 0.9); else if (e.atkT > 0 && p[7] === 'W') _eC.setRGB(1, 0.45, 0.3); else _eC.setRGB(c[0], c[1], c[2]);
       eMesh.setColorAt(n, _eC);
       n++;
     }
   }
-  eMesh.count = n;
+  eMesh.count = n; eSil.count = n;
+  let ni = 0;
+  for (const e of enemies) {
+    if (!(e.frozen > 0) || e.dead) continue;
+    _eP.set(e.pos.x, e.pos.y + e.T.h * 0.52, e.pos.z); _eQ.setFromAxisAngle(Y_AXIS, e.yaw + 0.4);
+    _eS.set(e.r * 2.7, e.T.h * 1.12, e.r * 2.7);
+    _eM.compose(_eP, _eQ, _eS); iceShell.setMatrixAt(ni++, _eM);
+  }
+  iceShell.count = ni; iceShell.instanceMatrix.needsUpdate = true;
   eMesh.instanceMatrix.needsUpdate = true;
   if (eMesh.instanceColor) eMesh.instanceColor.needsUpdate = true;
   updateDmgNumbers(dt);
   updateLockMark(dt);
+  updateEdgeMarks();
 }
 
 // ---- 피해 숫자 (화면 위 글자, 몇 개를 돌려 씀) ----

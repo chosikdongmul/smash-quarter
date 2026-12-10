@@ -4,6 +4,21 @@
 // ================= 폭발 / 붕괴 =================
 let destroyed = 0, shake = 0;
 const pendingTNT = [], tntRecent = [];
+// ---- 땅 깊이 제한: 원래 지면 아래로는 FLOOR_DIG칸까지만 파인다 (깊은 구덩이에 적·플레이어가 갇히지 않게) ----
+// digDeep: 지형을 무너뜨리는 일부 기술이 잠깐 더 깊이 파게 할 때
+const FLOOR_DIG = 2, floorCache = new Map();
+let digDeep = 0;
+function floorY(x, z) {
+  const k = x * 65536 + z;
+  let v = floorCache.get(k);
+  if (v === undefined) {
+    if (floorCache.size > 60000) floorCache.clear();
+    v = heightAt(x, z) - FLOOR_DIG; floorCache.set(k, v);
+  }
+  return v - digDeep;
+}
+function breakable(x, y, z) { return y >= floorY(x, z); }
+
 function triggerTNT(x, y, z) {
   for (const p of pendingTNT) if ((p.x - x) ** 2 + (p.y - y) ** 2 + (p.z - z) ** 2 < 6.8) return;
   for (const p of tntRecent) if ((p.x - x) ** 2 + (p.y - y) ** 2 + (p.z - z) ** 2 < 6.8) return;
@@ -23,6 +38,7 @@ function updateTNT(dt) {
 // 검기 궤적 안쪽(부채꼴)의 블록을 한꺼번에 벤다. 선이 아니라 선이 지나간 면 전체.
 // 높이는 cy ± hh 띠, 각도 판정은 damageArc와 같다
 function carveArc(cx, cy, cz, R, mid, span, power, o = {}) {
+  R *= SKL;
   const hh = o.hh ?? 1.3, full = Math.abs(span) >= Math.PI * 2 - 0.01;
   const half = Math.abs(span) / 2 + 0.12, Rr = R + 0.5;
   const sm = Math.sin(mid), cm = Math.cos(mid);
@@ -34,8 +50,8 @@ function carveArc(cx, cy, cz, R, mid, span, power, o = {}) {
     const dx = x + 0.5 - cx, dz = z + 0.5 - cz, d = Math.hypot(dx, dz);
     if (d > Rr) continue;
     if (!full && d > 0.9 && Math.abs(Math.atan2(dx * cm - dz * sm, dx * sm + dz * cm)) > half) continue;
-    const p = power * (1 - 0.35 * d / Rr);
-    for (let y = y0; y <= y1; y++) {
+    const p = power * (1 - 0.35 * d / Rr), fy = floorY(x, z);
+    for (let y = Math.max(y0, fy); y <= y1; y++) {
       const id = get(x, y, z);
       if (!id || id === BEDROCK || p + (Math.random() - 0.5) * 0.18 <= MAT[id].hard) continue;
       setV(x, y, z, 0); removed++;
@@ -54,7 +70,8 @@ function carveArc(cx, cy, cz, R, mid, span, power, o = {}) {
 }
 
 function explode(ex, ey, ez, R, power, o = {}) {
-  damageArea(ex, ey, ez, R, power, o.src);
+  damageArea(ex, ey, ez, R * SKL, power, o.src);
+  R *= SKL_B;
   const x0 = Math.floor(ex - R), x1 = Math.floor(ex + R);
   // up / down: 위·아래로 판정을 늘리는 배율 (타원체). 근접 기술은 위로 넉넉하게.
   const UP = o.up ?? 1, DN = o.down ?? 1;
@@ -63,7 +80,10 @@ function explode(ex, ey, ez, R, power, o = {}) {
   const chance = Math.min(1, (o.debris ?? 260) / (4.19 * R * R * R * 0.6 * (UP + DN) / 2));
   const spd = o.speed ?? 10, lift = o.lift ?? 1;
   let removed = 0, bx0 = 1e9, by0 = 1e9, bz0 = 1e9, bx1 = -1e9, by1 = -1e9, bz1 = -1e9, hitCol = null;
+  const nx = x1 - x0 + 1, flo = new Int16Array(nx * (z1 - z0 + 1));
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) flo[(z - z0) * nx + x - x0] = floorY(x, z);
   for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+    if (y < flo[(z - z0) * nx + x - x0]) continue;
     const id = get(x, y, z);
     if (!id || id === BEDROCK) continue;
     const dx = x + 0.5 - ex, dy = y + 0.5 - ey, dz = z + 0.5 - ez, dyn = dy / (dy > 0 ? UP : DN);

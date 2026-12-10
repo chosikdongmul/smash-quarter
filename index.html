@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261211a">
 </head>
 <body>
 <div id="game"></div>
@@ -38,6 +38,7 @@
   <div><b>우클릭</b>기술 사용</div>
   <div><b>1 – 5</b>기술 고르기</div>
   <div><b>F</b>진필살기 고르기</div>
+  <div><b>G</b>각성기 고르기</div>
   <div><b>Q / E</b>시점 회전 (쿼터뷰)</div>
   <div><b>T</b>쿼터뷰 ↔ 3인칭 슈팅</div>
   <div><b>휠</b>확대 · 축소</div>
@@ -65,25 +66,25 @@
       <button class="cls warrior" type="button" data-c="warrior">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3 L10 13" stroke-width="3.2" stroke-linecap="round"/><path d="M7 10 L14 17 M9 15 L4 20" stroke-width="2.6" stroke-linecap="round"/></svg>
         <b>전사</b><span class="d">하늘로 솟구쳐 땅을 내리찍는 근접 파괴자</span>
-        <span class="sk">메가블레이드 · 윈드 블레이드 · 크래셔 · 유성돌격 · 드래곤모드 · 진필살기 블러디 크래셔</span>
+        <span class="sk">메가블레이드 · 윈드 블레이드 · 크래셔 · 유성돌격 · 드래곤모드 · 진필살기 블러디 크래셔 · 각성기 천단</span>
       </button>
       <button class="cls mage" type="button" data-c="mage">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L18 17 H6z" fill="currentColor" stroke="none"/><rect x="3" y="17" width="18" height="3.2" rx="1.6" fill="currentColor" stroke="none"/></svg>
         <b>마법사</b><span class="d">번개와 운석, 블랙홀을 부르는 원거리 파괴자</span>
-        <span class="sk">화염구 · 번개 · 프로스트 노바 · 메테오 · 블랙홀 · 진필살기 코즈믹 브레이크</span>
+        <span class="sk">화염구 · 번개 · 프로스트 노바 · 메테오 · 블랙홀 · 진필살기 코즈믹 브레이크 · 각성기 그라비톤 레퀴엠</span>
       </button>
       <button class="cls gunner" type="button" data-c="gunner">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="14" height="5" rx="1" fill="currentColor" stroke="none"/><rect x="16" y="10.5" width="6" height="2" fill="currentColor" stroke="none"/><rect x="5" y="14" width="4" height="6" rx="1" fill="currentColor" stroke="none"/></svg>
         <b>거너</b><span class="d">총알과 폭탄을 쏟아붓는 연사 파괴자</span>
-        <span class="sk">중저격총 · 레이저 바주카 · 양자폭탄 · 개틀링 건 · 화염강타 · 진필살기 새틀라이트 빔</span>
+        <span class="sk">중저격총 · 레이저 바주카 · 양자폭탄 · 개틀링 건 · 화염강타 · 진필살기 새틀라이트 빔 · 각성기 기갑강림</span>
       </button>
       <button class="cls rogue" type="button" data-c="rogue">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="currentColor" stroke="none"/></svg>
         <b>도적</b><span class="d">순간이동과 표창, 그림자로 몰아치는 암살자</span>
-        <span class="sk">표창 · 일섬 · 암살격 · 파이널 히트 · 기폭찰 · 진필살기 그림자 군단</span>
+        <span class="sk">표창 · 일섬 · 암살격 · 파이널 히트 · 기폭찰 · 진필살기 그림자 군단 · 각성기 천붕</span>
       </button>
     </div>
-    <p class="keys"><b>WASD</b> 달리기 · <b>Space</b> 점프(두 번 = 2단 점프) · <b>Shift</b> 대시 · <b>좌클릭</b> 기본 공격 · <b>우클릭</b> 기술 · <b>숫자키</b> 기술 고르기 · <b>F</b> 진필살기 · <b>Q/E</b> 시점 회전 · <b>휠</b> 확대 · <b>C</b> 직업 바꾸기 · <b>R</b> 새 월드</p>
+    <p class="keys"><b>WASD</b> 달리기 · <b>Space</b> 점프(두 번 = 2단 점프) · <b>Shift</b> 대시 · <b>좌클릭</b> 기본 공격 · <b>우클릭</b> 기술 · <b>숫자키</b> 기술 고르기 · <b>F</b> 진필살기 · <b>G</b> 각성기 · <b>Q/E</b> 시점 회전 · <b>휠</b> 확대 · <b>C</b> 직업 바꾸기 · <b>R</b> 새 월드</p>
     <p class="touch">키보드와 마우스로 플레이하는 게임이에요.</p>
   </div>
 </div>
@@ -99,6 +100,8 @@
 import * as THREE from 'three';
 window.THREE = THREE;
 
+// 배포할 때마다 VER를 바꾼다 (브라우저가 예전 파일을 캐시해 두고 새 코드를 안 받는 문제). CSS 링크의 ?v=도 같이
+const VER = '20261211a';
 const FILES = [
   'core/common.js',
   'world/materials.js',
@@ -126,6 +129,7 @@ const FILES = [
   'skills/mage.js',
   'skills/gunner.js',
   'skills/rogue.js',
+  'skills/awaken.js',
   'skills/basic.js',
   'entities/projectiles.js',
   'combat/damage.js',
@@ -141,7 +145,7 @@ const FILES = [
 
 for (const f of FILES) {
   const s = document.createElement('script');
-  s.src = 'src/' + f;
+  s.src = 'src/' + f + '?v=' + VER;
   s.async = false;
   document.body.appendChild(s);
 }

@@ -278,14 +278,13 @@ function bloodBurst(x, y, z) {
   sSlam(); sSonic(1); sSlash();
 }
 SK.assassin = (s) => {
-  const t = dashTarget(s.range), a0 = pl.pos.clone();
-  blinkFx(a0.x, a0.y, a0.z); afterimage(a0.x, a0.y, a0.z, pl.yaw, RG_COL, 0.4);
-  let y = t.y + 24;
-  while (collides(t.x, y, t.z) && y < t.y + 34) y += 1;
-  y = Math.min(y, H - 3);
-  pl.pos.set(t.x, y, t.z); pl.vel.set(0, 0, 0); pl.visY = y;
-  blinkFx(t.x, y, t.z, 0xff2a3a); sPop();
-  shockwave(t.x, y + 1, t.z, { r1: 7, dur: 0.3, color: 0xff3348 });
+  // 순간이동이 아니라 아주 빠른 도약으로 하늘 높이 솟구친다
+  const t = dashTarget(s.range), a0 = pl.pos.clone(), RISE = 0.34;
+  const top = Math.min(H - 3, Math.max(a0.y, t.y) + 24);
+  shockwave(a0.x, a0.y + 0.2, a0.z, { r1: 5, dur: 0.25, color: 0xff6a78 });
+  dustRing(a0.x, a0.y, a0.z, 14, 5, 10, [0.75, 0.7, 0.65]);
+  afterimage(a0.x, a0.y, a0.z, pl.yaw, 0xff2a3a, 0.35); sWhoosh(1.3);
+  pl.vel.set(0, 0, 0);
   ultDimSet(0.35);
   // 떨어질 곳 표시 (내려오는 동안 따라 움직인다)
   const mark = new THREE.Mesh(fxPlane, fxMat(0xff2a3a, ringTex, 0.9));
@@ -301,7 +300,20 @@ SK.assassin = (s) => {
     let gy = standY(p.x, p.z, p.y);
     if (gy > p.y) gy = p.y;
     mark.position.set(p.x, gy + 0.08, p.z); mark.rotation.z += dt * 4;
-    if (a.t < 0.28) { pl.vel.set(0, 0, 0); return true; }
+    if (a.t < RISE) {
+      // 수평은 부드럽게, 수직은 처음에 확 튀어 오르고 꼭대기에서 느려진다
+      const k = a.t / RISE, kh = k * k * (3 - 2 * k), kv = 1 - (1 - k) ** 2.4;
+      const nx = a0.x + (t.x - a0.x) * kh, nz = a0.z + (t.z - a0.z) * kh, ny = a0.y + (top - a0.y) * kv;
+      if (collides(nx, ny, nz)) explode(nx, ny + 0.8, nz, 1.6, 2.0, { kind: 'hit', debris: 6, self: false, silent: true });
+      p.set(nx, ny, nz); pl.visY = ny; pl.vel.set(0, 0, 0);
+      pl.yaw = Math.atan2(t.x - a0.x, t.z - a0.z) || pl.yaw;
+      if (Math.random() < 0.7) speedLine(p.x + rnd(0.6), p.y - 1.5, p.z + rnd(0.6), Y_AXIS, 6, { dur: 0.14, w: 0.12, color: Math.random() < 0.5 ? 0xff2a3a : 0xffd6d6 });
+      return true;
+    }
+    if (a.t < RISE + 0.14) {
+      if (!a.apex) { a.apex = true; shockwave(p.x, p.y + 1, p.z, { r1: 7, dur: 0.3, color: 0xff3348 }); sPop(); }
+      pl.vel.set(0, 0, 0); return true;
+    }
     if (!a.land) {
       if (!a.dive) { a.dive = true; sWhoosh(1); }
       // 내려오는 동안 커서 쪽으로 방향을 튼다
@@ -326,7 +338,8 @@ SK.assassin = (s) => {
     }
     return a.t - a.lt < 0.35;
   }, pose(Q, a) {
-    if (!a.land) { Q.arx = -2.8; Q.alx = -2.8; Q.wp = 1.5; Q.brx = 0.6; Q.llx = -0.7; Q.lrx = -0.7; Q.by = 0.1; Q.cape = 1.6; }
+    if (a.t < RISE) { Q.arx = 0.5; Q.alx = 0.5; Q.brx = -0.3; Q.llx = -1.4; Q.lrx = 0.3; Q.cape = 1.8; }
+    else if (!a.land) { Q.arx = -2.8; Q.alx = -2.8; Q.wp = 1.5; Q.brx = 0.6; Q.llx = -0.7; Q.lrx = -0.7; Q.by = 0.1; Q.cape = 1.6; }
     else { Q.arx = 0.7; Q.alx = 0.7; Q.arz = 1.1; Q.alz = -1.1; Q.wp = 1.5; Q.by = -0.45; Q.brx = 0.7; Q.llx = 1.2; Q.lrx = -0.9; }
   }, end(a) { ultDimSet(0); if (!a.land) killMark(); } });
 };

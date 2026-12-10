@@ -224,10 +224,12 @@ SK.qbomb = () => {
   const f1 = new THREE.Mesh(finGeo, bm); f1.position.z = -1.1; const f2 = f1.clone(); f2.rotation.z = Math.PI / 2; bomb.add(f1, f2);
   bomb.visible = false;
   scene.add(mark, shadow, bomb);
-  const SP = 36, START = 0.5, FROM = 60, DROP = 20, FALL = 1.2, top = tgt.y + 40;
+  const SP = 36, START = 0.5, FROM = 60, DROP = 20, FALL = 1.2, top = tgt.y + 40, lock = lockNear(tgt, 9);
   const kill = () => { scene.remove(mark, shadow, bomb); mark.material.dispose(); shadow.material.dispose(); bm.dispose(); band.dispose(); };
-  addFx({ dispose: kill, update(f) {
+  addFx({ dispose: kill, update(f, dt) {
     mark.material.opacity = 0.5 + 0.5 * (((f.t * 6) | 0) % 2);
+    // 터지기 직전까지 표적을 따라간다
+    if (!f.boom && followLock(lock, tgt, dt, 22)) mark.position.set(tgt.x, tgt.y + 0.1, tgt.z);
     const st = f.t - START;
     if (st >= 0) {
       if (!f.snd) { f.snd = true; sBomber(3.2); }

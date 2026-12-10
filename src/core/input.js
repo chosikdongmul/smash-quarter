@@ -13,13 +13,14 @@ addEventListener('keydown', e => {
     try { localStorage.setItem('sq-calm', calmFx ? '1' : '0'); } catch (err) {}
     toast(calmFx ? '화면 섬광·흔들림 줄임' : '화면 섬광·흔들림 보통');
   }
-  if (e.code === 'KeyT') { setView(viewMode === 'tps' ? 'quarter' : 'tps'); toast(viewMode === 'tps' ? '3인칭 슈팅 시점 (클릭하면 마우스로 시점 조작)' : '쿼터뷰 시점'); }
+  if (e.code === 'KeyT') { setView(viewMode === 'tps' ? 'quarter' : 'tps'); if (!pickerOpen) lockMouse(); toast(viewMode === 'tps' ? '3인칭 슈팅 시점 (클릭하면 마우스로 시점 조작)' : '쿼터뷰 시점'); }
   if (e.code === 'KeyC') { if (!pickerOpen && document.pointerLockElement) document.exitPointerLock(); pickerOpen ? closePicker() : openPicker(); return; }
   if (e.code === 'Escape' && pickerOpen) { closePicker(); return; }
   if (pickerOpen) return;
   const n = parseInt(e.key, 10);
-  if (n >= 1 && n <= skills.length) selectTool(n - 1);
+  if (n >= 1 && n <= skills.length && !skills[n - 1].ult && !skills[n - 1].awk) selectTool(n - 1);
   if (e.code === 'KeyF') { const u = skills.findIndex(t => t.ult); if (u >= 0) selectTool(u); }
+  if (e.code === 'KeyG') { const u = skills.findIndex(t => t.awk); if (u >= 0) selectTool(u); }
   if (e.code === 'KeyQ' && viewMode !== 'tps') camYawT -= Math.PI / 2;
   if (e.code === 'KeyE' && viewMode !== 'tps') camYawT += Math.PI / 2;
   if (e.code === 'KeyR') { newWorld((Math.random() * 1e9) | 0); toast('새 월드를 만들었어요'); }
@@ -42,12 +43,13 @@ function readButtons(e) {
   if (rise & 2) castQ = 0.45;
 }
 addEventListener('pointermove', e => {
-  if (viewMode === 'tps' && document.pointerLockElement === gameEl) lookBy(e.movementX, e.movementY);
+  // 잠겨 있지 않아도 마우스를 움직이면 시점이 돈다 (잠금이 풀린 직후 등)
+  if (viewMode === 'tps' && started && !pickerOpen) lookBy(e.movementX || 0, e.movementY || 0);
   setMouse(e); if (btnBits) readButtons(e);
 });
 function pressOnGame(e) {
   if (!started || pickerOpen) return;
-  if (viewMode === 'tps' && document.pointerLockElement !== gameEl) { try { gameEl.requestPointerLock(); } catch (err) {} }
+  lockMouse();
   setMouse(e); updateAim(); initAudio();
   readButtons(e);
 }

@@ -15,7 +15,7 @@ function newWorld(seed) {
   dN = 0; pN = 0; destroyed = 0;
   resetMode();
   for (const c of chunks.values()) if (c.mesh) { scene.remove(c.mesh); c.mesh.geometry.dispose(); }
-  chunks.clear(); regions.clear(); dirty.clear();
+  chunks.clear(); regions.clear(); dirty.clear(); floorCache.clear(); digDeep = 0;
   lastK = NaN; lastPC = NaN;
   worldSeed = seed; NS = seed % 977;
   preload(SPAWN.x >> 4, SPAWN.z >> 4, 2);

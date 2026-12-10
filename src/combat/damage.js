@@ -62,9 +62,11 @@ function forceArea(x, y, z, R, force, src = null) {
     if (!t.vel || (src && t.team && t.team === src.team)) continue;
     const dx = t.pos.x - x, dy = t.pos.y + 0.9 - y, dz = t.pos.z - z, d = Math.hypot(dx, dy, dz) + 0.1;
     if (d > R) continue;
-    const f = force * (1 - d / R) / d / Math.sqrt(t.T ? t.T.mass : 1);
+    if (t.frozen > 0) continue;
+    // 예전보다 훨씬 약하게: 밀려나서 후속타를 피하는 일이 없게
+    const f = force * 0.4 * (1 - d / R) / d / Math.sqrt(t.T ? t.T.mass : 1);
     t.vel.x += dx * f; t.vel.z += dz * f;
-    t.vel.y += Math.max(0, dy * f) + Math.abs(force) * 0.35 * (1 - d / R);
+    t.vel.y += Math.min(6, Math.max(0, dy * f) + Math.abs(force) * 0.15 * (1 - d / R));
     t.onGround = false;
     if (t.stun !== undefined) t.stun = Math.max(t.stun, 0.35);
   }
@@ -95,6 +97,7 @@ function updateAttractor(dt) {
 // 보이는 궤적보다 넉넉하게: 반지름 +padR, 각도 양쪽 +padA, 높이는 위아래로 band.
 // 같은 대상은 gap초 안에 다시 맞지 않는다 (궤적이 아주 많이 나오는 연타 기술용)
 function damageArc(cx, cy, cz, R, mid, span, power, o = {}) {
+  R *= SKL;
   if (!combatants.size) return 0;
   const half = Math.abs(span) / 2 + (o.padA ?? 0.35), Rr = R + (o.padR ?? 1.4), band = o.band ?? 3.8 + R * 0.3;
   const sm = Math.sin(mid), cm = Math.cos(mid), now = performance.now(), gap = (o.gap ?? 0.07) * 1000;

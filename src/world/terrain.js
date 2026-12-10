@@ -23,9 +23,14 @@ function fbm(x, z, s) {
 }
 let worldSeed = 1, NS = 1;
 function baseH(x, z) {
-  let h = 11 + fbm(x * 0.018, z * 0.018, NS) * 7;   // 낮고 완만한 들판
+  let h = 10 + fbm(x * 0.018, z * 0.018, NS) * 6;                    // 기본 들판 (낮게)
+  // 언덕: 중간 크기의 기복이 곳곳에 (완만해서 걸어 오를 수 있게)
+  const hl = fbm(x * 0.03 + 11.3, z * 0.03 - 4.1, NS + 30);
+  h += Math.max(0, hl - 0.42) * 34;
+  // 넓은 고원·분지, 그리고 예전보다 자주 나오는 산
   const m = fbm(x * 0.006 + 31.7, z * 0.006 - 12.3, NS + 50);
-  if (m > 0.6) h += (m - 0.6) * 55;          // 드문 산
+  h += Math.max(0, m - 0.5) * 40;
+  if (m > 0.62) h += (m - 0.62) * 70;
   return Math.min(H - 14, h);
 }
 function zoneBlend(h, x, z, zn, margin) {
