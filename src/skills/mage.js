@@ -253,6 +253,7 @@ function annihilate(c, r0, r1) {
 function cosmicBlast(c) {
   impactFrame(0.08, '#e6d8ff'); hitstop = 0.12; zoomPunch = 0.28; shake = Math.max(shake, 3.4);
   sCosmicBang();
+  damageArea(c.x, c.y, c.z, CB_R, 12); // 소멸: 폭발을 안 거치므로 적 피해만 따로
   const voidM = new THREE.Mesh(voidGeo, new THREE.MeshBasicMaterial({ color: 0x06010e, transparent: true, opacity: 1, depthWrite: false }));
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xa060ff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 1 }));
   voidM.position.copy(c); halo.position.copy(c);

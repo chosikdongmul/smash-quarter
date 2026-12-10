@@ -10,6 +10,26 @@
 
 `index.html`을 더블클릭해서 브라우저로 열면 됩니다. (인터넷 연결 필요: Three.js와 폰트를 CDN에서 받아요)
 
+## 모드
+
+시작 화면(또는 C로 여는 직업 화면)에서 모드를 고른 뒤 직업을 누르면 시작합니다.
+
+| 모드 | 설명 |
+| --- | --- |
+| 샌드박스 | 적 없이 마음껏 부수기만 (체력 없음) |
+| 웨이브 | 사방에서 적이 몰려옴. 웨이브를 다 잡으면 6초 쉬고(체력 +30) 다음 웨이브가 더 크게 옴. 쓰러지면 같은 월드를 처음 모습으로 되돌리고 웨이브 1부터 다시 |
+
+- **체력**: 100. 화면 아래 체력 바. 맞으면 밀려나고 0.7초 동안 무적(깜빡임).
+- **적 3종** (모두 블록 모양, 기술의 폭발에 맞으면 피해를 입고 날아감):
+
+| 적 | 체력 | 특징 |
+| --- | --- | --- |
+| 병사 (빨강) | 30 | 달려와서 칼로 벰. 1칸 턱은 올라서고, 더 높은 벽은 뛰어넘다가 안 되면 부숨 |
+| 궁수 (초록, 2웨이브부터) | 18 | 9칸쯤 거리를 두고, 앞이 트여 있으면 화살을 쏨 |
+| 방패병 (회색, 3웨이브부터) | 150 | 느리고 단단함. 앞에서 오는 공격은 방패로 70% 막음 (뒤나 옆, 위에서 때리기). 막히면 벽을 바로 부수며 밀고 옴. 내려찍기가 아프고 멀리 날림 |
+
+- 웨이브 크기: 웨이브 n마다 `4 + 3.5n + 0.4n²`명 (최대 150, 한 번에 살아 있는 적은 최대 90명).
+
 ## 조작
 
 | 키 | 동작 |
@@ -75,12 +95,14 @@ src/
   world/              블록 월드 — materials, chunks, meshing, terrain, structures,
                       streaming, support(받침 검사), destruction(폭발·붕괴), raycast(조준)
   fx/                 이펙트 — debris(파편), particles, lights(섬광), effects(충격파·검 궤적·번개)
-  entities/           움직이는 것 — player(물리), rig(모델), animation(자세·행동), projectiles
+  entities/           움직이는 것 — player(물리), rig(모델), animation(자세·행동), projectiles,
+                      enemies(적 종류·그리기·화살)
+  ai/                 enemy-ai(적이 걷고·넘고·부수고·공격하는 판단)
   skills/             직업과 기술 — classes(목록·SK 등록부), ultimate(진필살기 공용),
                       warrior / mage / gunner(직업별 기술 + 진필살기), basic(기본 공격)
-  combat/             전투 — damage(피해 판정 연결점)
+  combat/             전투 — damage(피해 판정 연결점), health(플레이어 체력·피격·사망)
   ui/                 hud
-  game/               게임 흐름 — reset(새 월드), loop(메인 루프)
+  game/               게임 흐름 — reset(새 월드), loop(메인 루프), modes/wave(샌드박스·웨이브 모드)
 ```
 
 ### 어디에 무엇을 넣나
@@ -89,10 +111,9 @@ src/
 - **새 직업**: `skills/직업.js`를 만들고 `CLASSES`에 등록, `entities/rig.js`의 `buildRig()`에 모델 추가, `FILES` 목록에 파일 추가.
 - **피해 판정**: 체력이 있는 대상은 `addCombatant({ pos, r, team, hit(dmg, dir, src) })`로 등록. 모든 폭발(`explode`)이 `damageArea()`를 부르므로 기존 기술이 그대로 대상에게 맞습니다. 편 구분은 `explode(..., { src: { team } })`.
 - **앞으로의 방향 (상대 플레이어와 싸우는 게임)**:
-  - `combat/` — 체력, 피격, 사망·부활
-  - `entities/` — 적·상대 캐릭터 (`player.js`의 물리와 `rig.js`의 모델을 재사용)
-  - `ai/` — 몰려오는 적과 상대 AI 플레이어의 판단
-  - `game/modes/` — 웨이브 모드, 1:1 대전 같은 게임 모드
+  - 1단계 웨이브 모드는 완성 (`combat/health.js`, `entities/enemies.js`, `ai/enemy-ai.js`, `game/modes/wave.js`)
+  - 다음: 상대 AI 플레이어 (`player.js`의 물리와 `rig.js`의 모델을 재사용), 1:1 대전 모드 (`game/modes/`)
+  - 플레이어는 `addCombatant`로 등록하지 않음: 플레이어 기술의 `explode`에는 편 정보가 없어 자기 기술에 맞게 되므로, 적 공격은 `hurtPlayer(dmg, dir, kb)`를 직접 부름
   - `net/` — 온라인 대전을 붙일 때 입력·상태 동기화. 이때 서버와 코드를 나눠 쓰려면 ES 모듈과 번들러(예: Vite)로 옮기면 됩니다.
 
 ### 블록 월드 메모
@@ -114,5 +135,7 @@ src/
 - 유성돌격 최대 거리: `LEAP_MAX`, 착지 위력: `slamImpact()`
 - 크래셔 범위: `FAN_R`(길이), `FAN_HALF`(벌어지는 각도) / 드래곤모드 속도·지속시간: `SPEED` 계산식, `SK.dragon`의 `dur`
 - 보이는 거리: `LOAD_R`
+- 적 체력·속도·공격력: `entities/enemies.js`의 `ETYPES` / 기술이 적에게 주는 피해 배율: `DMG_PER_POWER`
+- 웨이브 크기·적 비율·쉬는 시간: `waveSize()`, `pickEnemyType()`, `WAVE_REST` / 플레이어 체력: `PL_MAX_HP`
 - 왕성 크기·배치: `buildCastle()`
 - 지역 종류 비율: `planRegion()` 맨 아래

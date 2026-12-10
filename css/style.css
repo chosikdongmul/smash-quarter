@@ -61,3 +61,16 @@ body{background:linear-gradient(#4f9fd8,#a9dcf5 55%,#e6f5fb);color:var(--ink);fo
 @media (max-width:1180px){#help{display:none}}
 @media (max-width:760px){#hotbar{gap:4px;padding:6px}.slot{width:54px;height:64px;font-size:9.5px;letter-spacing:-.04em}.slot svg{width:24px;height:24px}.slot.ult{width:66px}.card h1{font-size:40px}#top .brand-panel{display:none}.classes{grid-template-columns:1fr}.cls b{font-size:26px}}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}.cls{transition:none}}
+/* 웨이브 모드: 체력 바, 웨이브 표시, 시작 화면 모드 버튼 */
+#hpbar{position:fixed;left:50%;bottom:108px;transform:translateX(-50%);width:min(360px,70vw);height:22px;padding:3px;overflow:hidden}
+#hpbar .hpfill{height:100%;width:100%;border-radius:10px;background:linear-gradient(#6fe06a,#2fa84a);transition:width .15s}
+#hpbar .hpfill.low{background:linear-gradient(#ff7a5a,#d8282a)}
+#hpbar .hptxt{position:absolute;inset:0;display:grid;place-items:center;font:700 12px "Noto Sans KR",sans-serif;text-shadow:0 1px 2px #000}
+#hpbar[hidden],#wavebox[hidden]{display:none}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.mode{border:2px solid #d5d9e4;border-radius:12px;padding:9px 14px;background:#fff;color:var(--cardink);font:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column}
+.mode b{font:400 20px/1.2 "Black Han Sans",sans-serif}
+.mode span{font-size:13px;color:#4a5168}
+.mode.on{border-color:#e8532f;background:#fff0e6}
+.mode:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+@media (max-width:760px){#hpbar{bottom:84px}}

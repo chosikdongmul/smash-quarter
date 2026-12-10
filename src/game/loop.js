@@ -14,7 +14,7 @@ function frame(now) {
   let dt = realDt;
   if (hitstop > 0) { hitstop -= realDt; dt *= 0.06; }
   updateStreaming(started ? 6 : 12);
-  const live = started && !pickerOpen;
+  const live = started && !pickerOpen && !plHp.dead;
   if (live) { updateAct(dt); updatePlayer(dt); }
   updatePlayerVisual(dt);
   updateCamera(dt);
@@ -43,6 +43,8 @@ function frame(now) {
     else if ((basicFiring || basicQ > 0) && basicCd <= 0 && !(act && act.busy) && !satPath.length && !bzHold) { useBasic(); basicQ = 0; }
   }
   if (muzzleT > 0) { muzzleT -= realDt; if (muzzleT <= 0) { muzzleSpr.visible = false; muzzleLight.intensity = 0; } }
+  if (started && !pickerOpen) { updateWave(dt); updateEnemies(dt); updateArrows(dt); updateHealth(dt); }
+  drawEnemies();
   updateProjectiles(dt);
   updateDragon(dt);
   updateTNT(dt);

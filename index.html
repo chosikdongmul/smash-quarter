@@ -22,10 +22,12 @@
     <svg id="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L19 20 L12 15.5 L5 20 Z" fill="currentColor"/></svg>
     <div><div class="num" id="cdist">0m</div><div class="lbl">왕성까지</div></div>
   </div>
+  <div class="panel" id="wavebox" hidden><div class="num" id="waveno">웨이브 1</div><div class="lbl" id="wavelbl">곧 시작</div></div>
   <button class="panel" id="clsbtn" type="button"><span class="num" id="clsname">전사</span><span class="lbl">직업 바꾸기 (C)</span></button>
   <button class="panel" id="newmap" type="button">새 월드 (R)</button>
 </div>
 
+<div id="hpbar" class="panel" hidden><div class="hpfill"></div><span class="hptxt"></span></div>
 <div id="hotbar" class="panel"></div>
 
 <div id="help" class="panel">
@@ -48,7 +50,11 @@
 <div id="start">
   <div class="card">
     <h1>부숴라!</h1>
-    <p class="sub">직업을 골라 끝없는 블록 왕국을 부수세요. 받침을 잃은 탑과 지붕은 무너져 내립니다.</p>
+    <p class="sub">모드와 직업을 골라 끝없는 블록 왕국을 부수세요. 받침을 잃은 탑과 지붕은 무너져 내립니다.</p>
+    <div class="modes" role="group" aria-label="모드">
+      <button class="mode on" type="button" data-m="sandbox"><b>샌드박스</b><span>마음껏 부수기만</span></button>
+      <button class="mode" type="button" data-m="wave"><b>웨이브</b><span>몰려오는 적과 싸우기</span></button>
+    </div>
     <div class="classes">
       <button class="cls warrior" type="button" data-c="warrior">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3 L10 13" stroke-width="3.2" stroke-linecap="round"/><path d="M7 10 L14 17 M9 15 L4 20" stroke-width="2.6" stroke-linecap="round"/></svg>
@@ -111,7 +117,11 @@ const FILES = [
   'skills/basic.js',
   'entities/projectiles.js',
   'combat/damage.js',
+  'combat/health.js',
+  'entities/enemies.js',
+  'ai/enemy-ai.js',
   'ui/hud.js',
+  'game/modes/wave.js',
   'game/reset.js',
   'core/input.js',
   'game/loop.js',

@@ -13,6 +13,7 @@ function newWorld(seed) {
   endDragon();
   pendingTNT.length = 0; tntRecent.length = 0;
   dN = 0; pN = 0; destroyed = 0;
+  resetMode();
   for (const c of chunks.values()) if (c.mesh) { scene.remove(c.mesh); c.mesh.geometry.dispose(); }
   chunks.clear(); regions.clear(); dirty.clear();
   lastK = NaN; lastPC = NaN;
