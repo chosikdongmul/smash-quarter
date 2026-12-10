@@ -11,6 +11,33 @@ const combatants = new Set();
 function addCombatant(t) { combatants.add(t); return t; }
 function removeCombatant(t) { combatants.delete(t); }
 
+// 몸통 상자 (발 위치에서 높이 h, 가로 반지름 r에 여유 조금)
+const UNIT_PAD = 0.15;
+function unitAt(x, y, z) {
+  for (const t of combatants) {
+    const r = t.r + UNIT_PAD, dy = y - t.pos.y;
+    if (Math.abs(x - t.pos.x) < r && Math.abs(z - t.pos.z) < r && dy >= 0 && dy <= (t.h ?? 1.8)) return t;
+  }
+  return null;
+}
+// 광선이 처음 닿는 대상과 거리 (상자 슬랩 검사). 총알처럼 바로 맞는 공격이 적 몸에서 멈추게 한다
+function rayUnit(ox, oy, oz, dx, dy, dz, maxDist) {
+  let best = null, bt = maxDist;
+  for (const t of combatants) {
+    const r = t.r + UNIT_PAD, lo = [t.pos.x - r, t.pos.y, t.pos.z - r], hi = [t.pos.x + r, t.pos.y + (t.h ?? 1.8), t.pos.z + r];
+    const o = [ox, oy, oz], d = [dx, dy, dz];
+    let t0 = 0, t1 = bt;
+    for (let a = 0; a < 3 && t0 <= t1; a++) {
+      if (Math.abs(d[a]) < 1e-9) { if (o[a] < lo[a] || o[a] > hi[a]) t0 = Infinity; continue; }
+      let ta = (lo[a] - o[a]) / d[a], tb = (hi[a] - o[a]) / d[a];
+      if (ta > tb) { const s = ta; ta = tb; tb = s; }
+      if (ta > t0) t0 = ta; if (tb < t1) t1 = tb;
+    }
+    if (t0 <= t1 && t0 < bt) { bt = t0; best = t; }
+  }
+  return best ? { unit: best, t: bt } : null;
+}
+
 // 반경 R 안의 대상에게 거리에 따라 줄어드는 피해 (power는 explode의 위력과 같은 단위)
 const DMG_PER_POWER = 10;
 function damageArea(x, y, z, R, power, src = null) {

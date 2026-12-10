@@ -73,6 +73,7 @@ function updateProjectiles(dt) {
           continue;
         }
         if (id || p.pos.y < 0.5) { boom = true; break; }
+        if (combatants.size && unitAt(p.pos.x, p.pos.y, p.pos.z)) { boom = true; break; }
       }
       const q = p.pos, d = p.dir;
       if (p.type === 'rocket') {

@@ -44,7 +44,7 @@ function frame(now) {
   }
   if (muzzleT > 0) { muzzleT -= realDt; if (muzzleT <= 0) { muzzleSpr.visible = false; muzzleLight.intensity = 0; } }
   if (started && !pickerOpen) { updateWave(dt); updateEnemies(dt); updateArrows(dt); updateHealth(dt); }
-  drawEnemies();
+  drawEnemies(dt);
   updateProjectiles(dt);
   updateDragon(dt);
   updateTNT(dt);

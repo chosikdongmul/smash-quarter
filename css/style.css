@@ -74,3 +74,8 @@ body{background:linear-gradient(#4f9fd8,#a9dcf5 55%,#e6f5fb);color:var(--ink);fo
 .mode.on{border-color:#e8532f;background:#fff0e6}
 .mode:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
 @media (max-width:760px){#hpbar{bottom:84px}}
+/* 적 피해 숫자 */
+#dmgnums{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#dmgnums span{position:absolute;left:0;top:0;display:none;font:400 22px/1 "Black Han Sans",sans-serif;color:#fff;-webkit-text-stroke:1px #2a1208;text-shadow:0 2px 0 #2a1208;will-change:transform}
+#dmgnums span.big{font-size:30px;color:#ffd84a}
+#dmgnums span.kill{font-size:34px;color:#ff6a3a}

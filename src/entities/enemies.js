@@ -7,7 +7,7 @@
 // 모든 좌표는 발 위치 기준, +z가 앞
 const ETYPES = {
   soldier: {
-    name: '병사', hp: 30, r: 0.32, h: 1.7, speed: 4.4, mass: 1, reach: 1.6, dmg: 10, cd: 1.1, windup: 0.35, kb: 8,
+    name: '병사', hp: 30, r: 0.32, h: 1.7, speed: 4.4, mass: 1, reach: 1.6, dmg: 5, cd: 1.3, windup: 0.4, kb: 6,
     parts: [
       [0.22, 0.62, 0.24, -0.13, 0.31, 0, 0x4a3426, 'L'], [0.22, 0.62, 0.24, 0.13, 0.31, 0, 0x4a3426, 'R'],
       [0.56, 0.62, 0.32, 0, 0.93, 0, 0x8c2424],
@@ -17,7 +17,7 @@ const ETYPES = {
     ],
   },
   archer: {
-    name: '궁수', hp: 18, r: 0.3, h: 1.7, speed: 3.8, mass: 0.8, ranged: true, range: 18, keep: 9, dmg: 8, cd: 2.2, windup: 0.55, kb: 5,
+    name: '궁수', hp: 18, r: 0.3, h: 1.7, speed: 3.8, mass: 0.8, ranged: true, range: 18, keep: 9, dmg: 4, cd: 2.6, windup: 0.6, kb: 4,
     parts: [
       [0.2, 0.62, 0.22, -0.12, 0.31, 0, 0x3d3020, 'L'], [0.2, 0.62, 0.22, 0.12, 0.31, 0, 0x3d3020, 'R'],
       [0.5, 0.62, 0.3, 0, 0.93, 0, 0x3f6b2f],
@@ -27,7 +27,7 @@ const ETYPES = {
     ],
   },
   brute: {
-    name: '방패병', hp: 150, r: 0.55, h: 2.5, speed: 2.6, mass: 3, reach: 2.3, dmg: 22, cd: 1.8, windup: 0.6, kb: 15, shield: true, breaker: true,
+    name: '방패병', hp: 150, r: 0.55, h: 2.5, speed: 2.6, mass: 3, reach: 2.3, dmg: 12, cd: 2.0, windup: 0.7, kb: 12, shield: true, breaker: true,
     parts: [
       [0.36, 0.9, 0.38, -0.22, 0.45, 0, 0x3a3f48, 'L'], [0.36, 0.9, 0.38, 0.22, 0.45, 0, 0x3a3f48, 'R'],
       [0.92, 0.9, 0.56, 0, 1.35, 0, 0x5a626e],
@@ -55,9 +55,9 @@ function spawnEnemy(type, x, y, z) {
   if (enemies.length >= MAX_E) return null;
   const T = ETYPES[type];
   const e = {
-    type, T, team: 'enemy', pos: new V3(x, y, z), vel: new V3(), r: T.r,
+    type, T, team: 'enemy', pos: new V3(x, y, z), vel: new V3(), r: T.r, h: T.h,
     yaw: Math.atan2(pl.pos.x - x, pl.pos.z - z), hp: T.hp, walk: Math.random() * 6,
-    cd: 0.5 + Math.random(), atkT: 0, atkAnim: 0, flash: 0, stuck: 0, breakCd: 0, onGround: false, dead: false,
+    cd: 0.5 + Math.random(), atkT: 0, atkAnim: 0, flash: 0, stun: 0, dmgAcc: 0, numT: 0, stuck: 0, breakCd: 0, onGround: false, dead: false,
     hit(dmg, dir) { hitEnemy(e, dmg, dir); },
   };
   enemies.push(e);
@@ -66,20 +66,41 @@ function spawnEnemy(type, x, y, z) {
   return e;
 }
 
+// 타격감 연출은 한 프레임에 여러 번 맞아도 한 번만 (기술 하나가 explode를 여러 번 부르므로)
+let hitFxCd = 0, hitSndCd = 0;
 function hitEnemy(e, dmg, dir) {
   if (e.dead) return;
-  const T = e.T;
+  const T = e.T, p = e.pos;
+  let blocked = false;
   // 방패병: 앞에서 오는 공격은 방패로 많이 막는다 (dir은 폭발 → 적 방향)
   if (T.shield && Math.sin(e.yaw) * dir.x + Math.cos(e.yaw) * dir.z < -0.3) {
-    dmg *= 0.3;
-    sparkBurst(e.pos.x + Math.sin(e.yaw) * 0.6, e.pos.y + 1.3, e.pos.z + Math.cos(e.yaw) * 0.6, 4, 6);
+    dmg *= 0.3; blocked = true;
+    sparkBurst(p.x + Math.sin(e.yaw) * 0.6, p.y + 1.3, p.z + Math.cos(e.yaw) * 0.6, 8, 9);
   }
   e.hp -= dmg;
-  e.flash = 0.12;
-  const kb = Math.min(16, 2 + dmg * 0.45) / T.mass;
+  e.dmgAcc += dmg;
+  e.flash = 0.16;
+  // 경직: 공격 준비가 끊기고 잠깐 조종을 잃는다 (방패로 막으면 짧게)
+  const st = blocked ? 0.08 : Math.min(0.6, 0.18 + dmg * 0.012) / Math.sqrt(T.mass);
+  e.stun = Math.max(e.stun, st);
+  if (!blocked && e.atkT > 0) { e.atkT = 0; e.cd = Math.max(e.cd, 0.5); }
+  const kb = Math.min(20, 4 + dmg * 0.55) / T.mass * (blocked ? 0.4 : 1);
   e.vel.x += dir.x * kb; e.vel.z += dir.z * kb;
-  e.vel.y = Math.max(e.vel.y, Math.min(10, 2 + Math.max(0, dir.y) * kb));
+  e.vel.y = Math.max(e.vel.y, Math.min(12, 3 + Math.max(0, dir.y) * kb) / (blocked ? 2 : 1));
   e.onGround = false;
+  // 맞은 자리에서 튀는 피와 불꽃 (몸 쪽, 때린 방향 반대에서)
+  const hx = p.x - dir.x * T.r, hy = p.y + T.h * 0.55, hz = p.z - dir.z * T.r;
+  if (!blocked) {
+    for (let j = 0; j < 5; j++) spawnP(GLOW, hx, hy, hz, dir.x * 6 + rnd(3), 2 + Math.random() * 3, dir.z * 6 + rnd(3), 0.22, 0.2, 0.03, [1, 0.85, 0.6]);
+    for (let j = 0; j < 3; j++) spawnDebris(hx, hy, hz, dir.x * 5 + rnd(2), 3 + Math.random() * 3, dir.z * 5 + rnd(2), [0.7, 0.08, 0.06], 0.12 + Math.random() * 0.08, null, 1.2);
+  }
+  if (hitFxCd <= 0) {
+    hitFxCd = 0.06;
+    hitstop = Math.max(hitstop, blocked ? 0.02 : Math.min(0.07, 0.03 + dmg * 0.001));
+    shake = Math.max(shake, 0.22);
+    shockwave(hx, hy, hz, { r1: 1.4, dur: 0.12, color: blocked ? 0xbfd8ff : 0xffffff, opacity: 0.9 });
+  }
+  if (hitSndCd <= 0) { hitSndCd = 0.05; blocked ? sClick() : sHit(0.9); }
   if (e.hp <= 0) killEnemy(e, dir);
 }
 
@@ -97,6 +118,11 @@ function killEnemy(e, dir) {
         dir.x * 6 + rnd(4), 3 + Math.random() * 5, dir.z * 6 + rnd(4), T.cols[i], 0.18 + Math.random() * 0.14, null, 2.5 + Math.random() * 2);
   }
   spawnP(SMOKE, e.pos.x, e.pos.y + 0.8, e.pos.z, 0, 1.5, 0, 0.7, 0.4, 1.1);
+  sparkBurst(e.pos.x, e.pos.y + T.h * 0.5, e.pos.z, 14, 10, [1, 0.9, 0.6]);
+  shockwave(e.pos.x, e.pos.y + T.h * 0.5, e.pos.z, { r1: 2.2 + T.r * 2, dur: 0.2, color: 0xffe2b0 });
+  hitstop = Math.max(hitstop, T.mass > 2 ? 0.1 : 0.05);
+  shake = Math.max(shake, T.mass > 2 ? 0.6 : 0.3);
+  sPop();
 }
 
 function removeEnemyAt(i) {
@@ -107,25 +133,31 @@ function removeEnemyAt(i) {
 function clearEnemies() {
   for (const e of enemies) removeCombatant(e);
   enemies.length = 0; eMesh.count = 0;
-  clearArrows();
+  clearArrows(); clearDmgNumbers();
+  aim.target = null;
 }
 
 // ---- 그리기 ----
 const _eM = new THREE.Matrix4(), _eQ = new THREE.Quaternion(), _eP = new V3(), _eS = new V3(), _eC = new THREE.Color();
-function drawEnemies() {
+function drawEnemies(dt) {
+  hitFxCd -= dt; hitSndCd -= dt;
   let n = 0;
   for (const e of enemies) {
     const T = e.T, cy = Math.cos(e.yaw), sy = Math.sin(e.yaw);
     _eQ.setFromAxisAngle(Y_AXIS, e.yaw);
     const sw = Math.sin(e.walk) * 0.22, fl = e.flash > 0;
+    // 맞은 직후 납작·뚱뚱하게 찌그러졌다 돌아온다
+    const sq = Math.max(0, e.flash) / 0.16, sxz = 1 + sq * 0.25, syy = 1 - sq * 0.2;
+    if ((e.numT -= dt) <= 0 && e.dmgAcc >= 0.5) { dmgNumber(e.pos.x, e.pos.y + T.h + 0.3, e.pos.z, e.dmgAcc, e.hp <= 0); e.dmgAcc = 0; e.numT = 0.12; }
     for (let i = 0; i < T.parts.length; i++) {
       const p = T.parts[i];
       let ox = p[3], oy = p[4], oz = p[5];
       if (p[7] === 'L') { oz += sw; oy += Math.max(0, -sw) * 0.3; }
       else if (p[7] === 'R') { oz -= sw; oy += Math.max(0, sw) * 0.3; }
       else if (p[7] === 'W') { oz += e.atkAnim * 0.6 - (e.atkT > 0 ? 0.2 : 0); oy += e.atkAnim * 0.25; }
+      ox *= sxz; oz *= sxz; oy *= syy;
       _eP.set(e.pos.x + ox * cy + oz * sy, e.pos.y + oy, e.pos.z - ox * sy + oz * cy);
-      _eS.set(p[0], p[1], p[2]);
+      _eS.set(p[0] * sxz, p[1] * syy, p[2] * sxz);
       _eM.compose(_eP, _eQ, _eS);
       eMesh.setMatrixAt(n, _eM);
       const c = T.cols[i];
@@ -137,6 +169,50 @@ function drawEnemies() {
   eMesh.count = n;
   eMesh.instanceMatrix.needsUpdate = true;
   if (eMesh.instanceColor) eMesh.instanceColor.needsUpdate = true;
+  updateDmgNumbers(dt);
+  updateLockMark(dt);
+}
+
+// ---- 피해 숫자 (화면 위 글자, 몇 개를 돌려 씀) ----
+const dmgLayer = document.createElement('div');
+dmgLayer.id = 'dmgnums';
+document.body.appendChild(dmgLayer);
+const dmgNums = [];
+for (let i = 0; i < 40; i++) { const el = document.createElement('span'); dmgLayer.appendChild(el); dmgNums.push({ el, t: 0, p: new V3() }); }
+let dmgIdx = 0;
+function dmgNumber(x, y, z, v, kill) {
+  const d = dmgNums[dmgIdx++ % dmgNums.length];
+  d.p.set(x + rnd(0.3), y, z + rnd(0.3)); d.t = 0.75;
+  d.el.textContent = Math.round(v);
+  d.el.className = kill ? 'kill' : v >= 25 ? 'big' : '';
+  d.el.style.display = 'block';
+}
+const _dv = new V3();
+function updateDmgNumbers(dt) {
+  for (const d of dmgNums) {
+    if (d.t <= 0) continue;
+    if ((d.t -= dt) <= 0) { d.el.style.display = 'none'; continue; }
+    d.p.y += dt * 2.2;
+    _dv.copy(d.p).project(camera);
+    const k = d.t / 0.75, pop = k > 0.8 ? 1 + (k - 0.8) * 3 : 1;
+    d.el.style.transform = `translate(${(_dv.x + 1) / 2 * innerWidth}px,${(1 - _dv.y) / 2 * innerHeight}px) translate(-50%,-50%) scale(${pop})`;
+    d.el.style.opacity = Math.min(1, k * 3);
+  }
+}
+function clearDmgNumbers() { for (const d of dmgNums) { d.t = 0; d.el.style.display = 'none'; } }
+
+// ---- 자동 조준 표시 (붙은 적 발밑에 도는 고리) ----
+const lockMark = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 4, 1), new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, depthTest: false }));
+lockMark.renderOrder = 5;
+lockMark.visible = false;
+scene.add(lockMark);
+function updateLockMark(dt) {
+  const e = aim.target;
+  lockMark.visible = !!(e && !e.dead && started && !pickerOpen);
+  if (!lockMark.visible) return;
+  lockMark.position.set(e.pos.x, e.pos.y + 0.08, e.pos.z);
+  lockMark.rotation.set(-Math.PI / 2, 0, (lockMark.rotation.z || 0) + dt * 3);
+  lockMark.scale.setScalar(e.r + 0.45);
 }
 
 // ---- 궁수 화살 ----

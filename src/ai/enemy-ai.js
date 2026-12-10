@@ -50,7 +50,7 @@ function updateEnemies(dt) {
     const e = enemies[i];
     if (e.dead || e.pos.y < -20) { removeEnemyAt(i); continue; }
     const T = e.T, p = e.pos;
-    e.cd -= dt; e.flash -= dt; e.breakCd -= dt;
+    e.cd -= dt; e.flash -= dt; e.breakCd -= dt; e.stun -= dt;
     e.atkAnim = Math.max(0, e.atkAnim - dt * 4);
     let dx = pl.pos.x - p.x, dz = pl.pos.z - p.z;
     const dist = Math.hypot(dx, dz) || 1e-3;
@@ -62,12 +62,12 @@ function updateEnemies(dt) {
     if (e.atkT > 0) {
       e.atkT -= dt;
       if (e.atkT <= 0) { e.atkAnim = 1; if (playerOk) enemyAttack(e, dist, dx, dz); e.cd = T.cd; }
-    } else if (playerOk && e.cd <= 0 && e.onGround) {
+    } else if (playerOk && e.cd <= 0 && e.onGround && e.stun <= 0) {
       const ddy = pl.pos.y - p.y;
       if (T.ranged) {
         if (dist < T.range && dist > 3) {
           const hy = p.y + 1.3, ty = pl.pos.y + 1, L = Math.hypot(dx, ty - hy, dz);
-          if (!raycastVoxel(p.x, hy, p.z, dx / L, (ty - hy) / L, dz / L, L - 0.5)) e.atkT = T.windup;
+          if (!raycastVoxel(p.x, hy, p.z, dx / L, (ty - hy) / L, dz / L, L - 0.5, false)) e.atkT = T.windup;
           else e.cd = 0.5;
         }
       } else if (dist < T.reach && ddy > -1.5 && ddy < T.h) e.atkT = T.windup;
@@ -91,7 +91,8 @@ function updateEnemies(dt) {
       if (dist < rr) { tx -= dx / dist * 2; tz -= dz / dist * 2; }
     }
     tx *= T.speed; tz *= T.speed;
-    const k = 1 - Math.exp(-(e.onGround ? 10 : 1.5) * dt);
+    const k = e.stun > 0 ? 1 - Math.exp(-(e.onGround ? 3 : 0.3) * dt) : 1 - Math.exp(-(e.onGround ? 10 : 1.5) * dt);
+    if (e.stun > 0) { tx = 0; tz = 0; }
     e.vel.x += (tx - e.vel.x) * k; e.vel.z += (tz - e.vel.z) * k;
     e.vel.y = Math.max(-40, e.vel.y - GRAV * dt);
     if (want !== 0 || dist < 6) { const ty = Math.atan2(dx, dz); let dy = ty - e.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); e.yaw += dy * Math.min(1, dt * 8); }
