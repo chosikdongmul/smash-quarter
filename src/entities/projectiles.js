@@ -1,0 +1,110 @@
+'use strict';
+// 발사체
+
+// ================= 발사체 =================
+const projs = [];
+const grenadeGeo = new THREE.BoxGeometry(0.32, 0.36, 0.32), grenadeMat = new THREE.MeshLambertMaterial({ color: 0x3f6b2e, emissive: 0x000000 });
+function updateProjectiles(dt) {
+  for (let i = projs.length - 1; i >= 0; i--) {
+    const p = projs[i];
+    p.t += dt;
+    let boom = false;
+    if (p.type === 'wind') {
+      // 꿰뚫고 나아가며 길을 가르는 검기
+      const step = p.speed * dt, q = p.pos;
+      q.addScaledVector(p.dir, step);
+      p.acc += step;
+      while (p.acc >= 1.1) {
+        p.acc -= 1.1;
+        const bx = q.x - p.dir.x * p.acc, bz = q.z - p.dir.z * p.acc;
+        explode(bx, q.y - 0.3, bz, 1.9, 1.5, { kind: 'hit', up: 2.8, down: 1.5, debris: 14, speed: 9, push: { x: p.dir.x, z: p.dir.z }, force: 5, self: false, dust: 2, src: { x: bx - p.dir.x, z: bz - p.dir.z } });
+        speedLine(bx + rnd(0.6), q.y + rnd(0.5), bz + rnd(0.6), p.dir, 2.5, { dur: 0.2, color: 0xd8f4ff, opacity: 0.7 });
+      }
+      const k = p.t / p.life;
+      p.mesh.scale.setScalar(1.3 + k * 0.9);
+      // 잔상
+      p.trail -= dt;
+      if (p.trail <= 0) {
+        p.trail = 0.04;
+        slashFx(q.x - p.dir.x * 0.6, q.y, q.z - p.dir.z * 0.6, p.mesh.rotation.y, { geo: bladeGeo, tilt: p.tilt, scale: 1.3 + k * 0.9, color: 0x7fc8ff, dur: 0.16, spin: 0, grow: -0.2 });
+        const sx = p.dir.z, sz = -p.dir.x, gy = q.y - 1;
+        spawnP(DUST, q.x + sx * 1.2, gy, q.z + sz * 1.2, sx * 6, 2, sz * 6, 0.5, 0.3, 0.8, groundCol(q.x, gy, q.z));
+        spawnP(DUST, q.x - sx * 1.2, gy, q.z - sz * 1.2, -sx * 6, 2, -sz * 6, 0.5, 0.3, 0.8, groundCol(q.x, gy, q.z));
+      }
+      if (Math.random() < 0.7) spawnP(GLOW, q.x + rnd(1.5), q.y + rnd(0.4), q.z + rnd(1.5), p.dir.x * 6, 0.5, p.dir.z * 6, 0.3, 0.18, 0.04, [0.8, 0.95, 1]);
+      p.mesh.material.opacity = k < 0.75 ? 1 : (1 - k) / 0.25;
+      if (p.t > p.life) {
+        boom = true;
+        shockwave(q.x, q.y, q.z, { dir: p.dir, r1: 3.5, dur: 0.22, color: 0xd8f4ff, opacity: 0.7 });
+      }
+    } else if (p.type === 'grenade') {
+      const hs = 0.18, v = p.vel, q = p.pos;
+      v.y -= GRAV * dt;
+      const nx = q.x + v.x * dt;
+      if (solidF(nx + Math.sign(v.x) * hs, q.y, q.z)) v.x *= -0.45; else q.x = nx;
+      const nz = q.z + v.z * dt;
+      if (solidF(q.x, q.y, nz + Math.sign(v.z) * hs)) v.z *= -0.45; else q.z = nz;
+      const ny = q.y + v.y * dt;
+      if (solidF(q.x, ny + Math.sign(v.y) * hs, q.z)) {
+        if (v.y < 0) { v.y = v.y < -3 ? -v.y * 0.4 : 0; v.x *= 0.7; v.z *= 0.7; } else v.y *= -0.3;
+      } else q.y = ny;
+      p.mesh.rotation.x += dt * Math.hypot(v.x, v.z) * 2;
+      const left = p.fuse - p.t;
+      p.mesh.material.emissive.setHex(left < 0.6 && (left * 12 | 0) % 2 ? 0xff2200 : 0x000000);
+      if (left <= 0 || q.y < -10) boom = true;
+      if (boom) {
+        explode(q.x, q.y + 0.2, q.z, p.R ?? 4, p.power ?? 1.15, { debris: p.debris ?? 240, up: 1.4 });
+        if (p.ult) ultImpact(q.x, q.y, q.z, p.R, p.ult, 1);
+        if (p.cluster) for (let k = 0; k < p.cluster; k++) {
+          const a = k / p.cluster * Math.PI * 2 + Math.random() * 0.5, sp = 5 + Math.random() * 4;
+          const mesh = new THREE.Mesh(grenadeGeo, grenadeMat.clone()); mesh.scale.setScalar(0.7); mesh.castShadow = true; scene.add(mesh);
+          projs.push({ type: 'grenade', mesh, pos: new V3(q.x, q.y + 0.8, q.z), vel: new V3(Math.cos(a) * sp, 9 + Math.random() * 4, Math.sin(a) * sp), t: 0, fuse: 0.55 + Math.random() * 0.45, R: 2.5, power: 1.25, debris: 80 });
+        }
+      }
+    } else {
+      const step = p.speed * dt, n = Math.ceil(step / 0.25), sub = step / n;
+      for (let k = 0; k < n; k++) {
+        p.pos.addScaledVector(p.dir, sub);
+        const cx = Math.floor(p.pos.x), cy = Math.floor(p.pos.y), cz = Math.floor(p.pos.z), id = get(cx, cy, cz);
+        if (id && p.type === 'meteor' && MAT[id].hard < 0.1) {
+          setV(cx, cy, cz, 0); destroyed++;
+          if (id === TNT) triggerTNT(cx + 0.5, cy + 0.5, cz + 0.5);
+          spawnDebris(cx + 0.5, cy + 0.5, cz + 0.5, (Math.random() - 0.5) * 8, 4 + Math.random() * 4, (Math.random() - 0.5) * 8, voxelColor(cx, cy, cz, id), 0.6);
+          continue;
+        }
+        if (id || p.pos.y < 0.5) { boom = true; break; }
+      }
+      const q = p.pos, d = p.dir;
+      if (p.type === 'rocket') {
+        spawnP(SMOKE, q.x - d.x * 0.6, q.y - d.y * 0.6, q.z - d.z * 0.6, rnd(0.5), Math.random(), rnd(0.5), 0.8, 0.25, 0.7);
+        spawnP(FIRE, q.x - d.x * 0.5, q.y - d.y * 0.5, q.z - d.z * 0.5, -d.x * 4, -d.y * 4, -d.z * 4, 0.18, 0.3, 0.1);
+      } else if (p.type === 'mana') {
+        for (let k = 0; k < 2; k++) spawnP(GLOW, q.x + rnd(0.15), q.y + rnd(0.15), q.z + rnd(0.15), -d.x * 4 + rnd(1), -d.y * 4 + rnd(1), -d.z * 4 + rnd(1), 0.3, 0.2, 0.04, [0.75, 0.5, 1]);
+      } else if (p.type === 'fireball') {
+        for (let k = 0; k < 3; k++) spawnP(FIRE, q.x + rnd(0.4), q.y + rnd(0.4), q.z + rnd(0.4), -d.x * 5 + rnd(1), -d.y * 5 + rnd(1), -d.z * 5 + rnd(1), 0.35, 0.55, 0.15);
+        spawnP(SMOKE, q.x, q.y, q.z, rnd(0.5), 0.5, rnd(0.5), 0.6, 0.2, 0.6);
+        p.mesh.children[1].scale.setScalar(1 + Math.sin(p.t * 30) * 0.14);
+      } else {
+        for (let k = 0; k < 3; k++) spawnP(FIRE, q.x + rnd(1), q.y + rnd(1), q.z + rnd(1), -d.x * 8, -d.y * 8, -d.z * 8, 0.5, 0.9, 0.4);
+        spawnP(SMOKE, q.x, q.y, q.z, rnd(1), 1, rnd(1), 1.6, 0.8, 2.2);
+        p.mesh.rotation.x += dt * 3; p.mesh.rotation.y += dt * 2;
+        p.warn.material.opacity = 0.45 + 0.4 * Math.abs(Math.sin(p.t * 14));
+      }
+      if (boom || p.t > p.life) {
+        explode(q.x, q.y, q.z, p.R, p.power, { debris: p.debris, up: p.up ?? 1.5, ...(p.exo || {}) });
+        if (p.ult) ultImpact(q.x, q.y, q.z, p.R, p.ult, p.lvl ?? 1);
+        if (p.type === 'meteor') { hitstop = 0.06; zoomPunch = Math.max(zoomPunch, 0.1); }
+        boom = true;
+      }
+    }
+    if (boom) {
+      scene.remove(p.mesh);
+      if (p.type === 'grenade' || p.type === 'wind') p.mesh.material.dispose();
+      if (p.warn) { scene.remove(p.warn); p.warn.material.dispose(); }
+      projs.splice(i, 1);
+      continue;
+    }
+    p.mesh.position.copy(p.pos);
+    if (p.type === 'rocket') p.mesh.lookAt(_v.copy(p.pos).add(p.dir));
+  }
+}

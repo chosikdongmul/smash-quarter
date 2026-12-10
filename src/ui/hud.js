@@ -1,0 +1,64 @@
+'use strict';
+// HUD, 안내 문구
+
+// ================= HUD =================
+const arrowEl = document.getElementById('arrow'), cdistEl = document.getElementById('cdist');
+const _cp = new V3(), _pp = new V3();
+let shownDist = '';
+function updateCompass() {
+  const dist = Math.hypot(pl.pos.x, pl.pos.z);
+  _cp.set(0.5, CASTLE_G + 12, -4.5).project(camera);
+  _pp.set(pl.pos.x, pl.pos.y + 1, pl.pos.z).project(camera);
+  const ang = Math.atan2((_cp.x - _pp.x) * innerWidth, (_cp.y - _pp.y) * innerHeight);
+  arrowEl.style.transform = `rotate(${ang}rad)`;
+  const txt = dist < 31 ? '성 안' : Math.round(dist) + 'm';
+  if (txt !== shownDist) { shownDist = txt; cdistEl.textContent = txt; }
+}
+const hotbar = document.getElementById('hotbar');
+hotbar.addEventListener('click', e => { const b = e.target.closest('.slot'); if (b) { selectTool(+b.dataset.i); b.blur(); } });
+const toastEl = document.getElementById('toast');
+let toastTimer = 0;
+function toast(msg) {
+  toastEl.textContent = msg; toastEl.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+}
+function selectTool(i) {
+  tool = i; satClear(); bzStop(); setGun(GUN_OF[skills[i].id] || 'rifle');
+  hotbar.querySelectorAll('.slot').forEach((b, k) => b.classList.toggle('on', k === i));
+  toast(skills[i].tip + ' (우클릭)');
+}
+function setClass(c) {
+  cls = c; skills = CLASSES[c].skills;
+  cds = skills.map(() => 0); slotCd = skills.map(() => -1);
+  hotbar.innerHTML = skills.map((t, i) =>
+    `<button class="slot${t.ult ? ' ult' : ''}" type="button" data-i="${i}" aria-label="${t.name}"><kbd>${t.ult ? 'F' : i + 1}</kbd><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t.id]}</svg>${t.name}<span class="cdv"></span></button>`).join('');
+  cdEls = [...hotbar.querySelectorAll('.cdv')];
+  if (act) endAct();
+  endDragon(); satClear(); bzStop(); ultDimSet(0);
+  buildRig(c);
+  document.getElementById('clsname').textContent = CLASSES[c].name;
+  tool = 0; setGun('rifle');
+  hotbar.querySelectorAll('.slot').forEach((b, k) => b.classList.toggle('on', k === 0));
+}
+function updateCooldownUI() {
+  for (let i = 0; i < cdEls.length; i++) {
+    const v = cds[i] > 0 && skills[i].cd >= 0.3 ? Math.round(cds[i] / skills[i].cd * 100) : 0;
+    if (v !== slotCd[i]) { slotCd[i] = v; cdEls[i].style.height = v + '%'; }
+  }
+}
+const startEl = document.getElementById('start');
+function openPicker() {
+  pickerOpen = true; firing = false;
+  startEl.classList.remove('hide');
+  const b = startEl.querySelector(`.cls.${cls}`); if (b) b.focus();
+}
+function closePicker() { pickerOpen = false; startEl.classList.add('hide'); }
+startEl.addEventListener('click', e => {
+  const b = e.target.closest('.cls');
+  if (!b) return;
+  initAudio();
+  setClass(b.dataset.c);
+  started = true;
+  closePicker();
+  toast(`${CLASSES[cls].name} — ${skills[0].tip}`);
+});
