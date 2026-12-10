@@ -73,6 +73,7 @@ function updatePlayerVisual(dt) {
   // 직업별 무기 드는 자세
   if (cls === 'warrior') { P.arx = -0.45 + P.arx * 0.3; P.arz = 0.12; }
   else if (cls === 'mage') { P.arx = -0.35 + P.arx * 0.3; P.arz = 0.12; }
+  else if (cls === 'rogue') { P.arx = -0.5 + P.arx * 0.3; P.alx = -0.5 + P.alx * 0.3; P.arz = 0.18; P.alz = -0.18; P.wp = 1.2; P.by = (P.by || 0) - 0.05; }
   else {
     const up = -Math.PI / 2 - aimPitch - recoil * 0.3;
     P.arx = up; P.alx = up + 0.05; P.alz = 0.55; P.arz = -0.05; P.wp = Math.PI / 2; P.ty = -0.12;

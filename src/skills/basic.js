@@ -33,6 +33,35 @@ BASIC.warrior = (hd) => {
   comboT = 0.75;
   return heavy ? 0.36 : 0.26;
 };
+// 도적: 빠른 단검 3연격 (마지막은 회전 베기)
+BASIC.rogue = (hd) => {
+  comboN = comboT > 0 ? (comboN + 1) % 3 : 0;
+  const n = comboN, heavy = n === 2, flip = n === 1;
+  sWhoosh(heavy ? 0.7 : 0.45);
+  startAct({ id: 'basic', dur: heavy ? 0.26 : 0.16, busy: true, moveMul: 0.6, flip: !flip, hd: hd.clone(), update(a) {
+    if (!a.hit && a.t > (heavy ? 0.08 : 0.04)) {
+      a.hit = true;
+      const ox = pl.pos.x, oy = pl.pos.y, oz = pl.pos.z, yaw = Math.atan2(a.hd.x, a.hd.z);
+      sSlash();
+      if (heavy) {
+        for (const sg of [1, -1]) swordTrail(ox, oy + 1.1, oz, 2.6, yaw, Math.PI * 2 * sg, { tilt: sg * 0.2, minY: oy + 0.4, w: 0.2, color: sg > 0 ? 0x9a7bff : 0xd9ccff, dur: 0.22, draw: 0.06 });
+        damageArc(ox, oy + 1.1, oz, 2.6, yaw, Math.PI * 2, 1.4, { gap: 0 });
+        carveArc(ox, oy + 1.1, oz, 2.6, yaw, Math.PI * 2, 1.6, { hh: 1.1, debris: 14 });
+        sparkBurst(ox, oy + 1, oz, 8, 10, [0.85, 0.75, 1]);
+        hitstop = 0.03; shake = Math.max(shake, 0.35);
+      } else {
+        const sp = a.flip ? -1.9 : 1.9;
+        swordTrail(ox, oy + 1.15, oz, 2.3, yaw, sp, { tilt: a.flip ? -0.3 : 0.3, minY: oy + 0.4, w: 0.14, color: 0xd9ccff, dur: 0.16, draw: 0.04 });
+        damageArc(ox, oy + 1.15, oz, 2.3, yaw, sp, 0.9, { gap: 0 });
+        carveArc(ox, oy + 1.15, oz, 2.3, yaw, sp, 1.4, { hh: 1.0, debris: 8 });
+        shake = Math.max(shake, 0.15);
+      }
+    }
+    return a.t < a.dur;
+  }, pose: slashPose });
+  comboT = 0.6;
+  return heavy ? 0.24 : 0.13;
+};
 const manaGeo = new THREE.IcosahedronGeometry(0.26, 1), manaMat = new THREE.MeshBasicMaterial({ color: 0xf2e6ff });
 const manaGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xb070ff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
 BASIC.mage = () => {

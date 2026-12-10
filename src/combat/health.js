@@ -52,7 +52,7 @@ function updateHealth(dt) {
     if ((plHp.deadT -= dt) <= 0) modeRestart();
   } else {
     plHp.inv -= dt;
-    pg.visible = plHp.inv > 0 && plHp.inv < PL_INVULN ? Math.floor(plHp.inv * 20) % 2 === 0 : true;
+    pg.visible = plVanish ? false : plHp.inv > 0 && plHp.inv < PL_INVULN ? Math.floor(plHp.inv * 20) % 2 === 0 : true;
   }
   const v = Math.ceil(plHp.hp);
   if (v !== shownHp) {

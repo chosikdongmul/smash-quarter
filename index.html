@@ -38,7 +38,8 @@
   <div><b>우클릭</b>기술 사용</div>
   <div><b>1 – 5</b>기술 고르기</div>
   <div><b>F</b>진필살기 고르기</div>
-  <div><b>Q / E</b>시점 회전</div>
+  <div><b>Q / E</b>시점 회전 (쿼터뷰)</div>
+  <div><b>T</b>쿼터뷰 ↔ 3인칭 슈팅</div>
   <div><b>휠</b>확대 · 축소</div>
   <div><b>C</b>직업 바꾸기</div>
   <div><b>M</b>소리 켜기/끄기</div>
@@ -46,6 +47,7 @@
 </div>
 
 <div id="toast" class="panel"></div>
+<div id="crosshair" aria-hidden="true"></div>
 
 <div id="start">
   <div class="card">
@@ -54,6 +56,10 @@
     <div class="modes" role="group" aria-label="모드">
       <button class="mode on" type="button" data-m="sandbox"><b>샌드박스</b><span>마음껏 부수기만</span></button>
       <button class="mode" type="button" data-m="wave"><b>웨이브</b><span>몰려오는 적과 싸우기</span></button>
+    </div>
+    <div class="modes views" role="group" aria-label="시점">
+      <button class="view on" type="button" data-v="quarter"><b>쿼터뷰</b><span>위에서 비스듬히 · 커서로 조준</span></button>
+      <button class="view" type="button" data-v="tps"><b>3인칭 슈팅</b><span>어깨 너머 · 마우스로 시점</span></button>
     </div>
     <div class="classes">
       <button class="cls warrior" type="button" data-c="warrior">
@@ -70,6 +76,11 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="14" height="5" rx="1" fill="currentColor" stroke="none"/><rect x="16" y="10.5" width="6" height="2" fill="currentColor" stroke="none"/><rect x="5" y="14" width="4" height="6" rx="1" fill="currentColor" stroke="none"/></svg>
         <b>거너</b><span class="d">총알과 폭탄을 쏟아붓는 연사 파괴자</span>
         <span class="sk">중저격총 · 레이저 바주카 · 양자폭탄 · 개틀링 건 · 화염강타 · 진필살기 새틀라이트 빔</span>
+      </button>
+      <button class="cls rogue" type="button" data-c="rogue">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="currentColor" stroke="none"/></svg>
+        <b>도적</b><span class="d">순간이동과 표창, 그림자로 몰아치는 암살자</span>
+        <span class="sk">표창 · 일섬 · 암살격 · 파이널 히트 · 기폭찰 · 진필살기 그림자 군단</span>
       </button>
     </div>
     <p class="keys"><b>WASD</b> 달리기 · <b>Space</b> 점프(두 번 = 2단 점프) · <b>Shift</b> 대시 · <b>좌클릭</b> 기본 공격 · <b>우클릭</b> 기술 · <b>숫자키</b> 기술 고르기 · <b>F</b> 진필살기 · <b>Q/E</b> 시점 회전 · <b>휠</b> 확대 · <b>C</b> 직업 바꾸기 · <b>R</b> 새 월드</p>
@@ -114,6 +125,7 @@ const FILES = [
   'skills/warrior.js',
   'skills/mage.js',
   'skills/gunner.js',
+  'skills/rogue.js',
   'skills/basic.js',
   'entities/projectiles.js',
   'combat/damage.js',

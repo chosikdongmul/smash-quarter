@@ -79,6 +79,9 @@ function updateProjectiles(dt) {
       if (p.type === 'rocket') {
         spawnP(SMOKE, q.x - d.x * 0.6, q.y - d.y * 0.6, q.z - d.z * 0.6, rnd(0.5), Math.random(), rnd(0.5), 0.8, 0.25, 0.7);
         spawnP(FIRE, q.x - d.x * 0.5, q.y - d.y * 0.5, q.z - d.z * 0.5, -d.x * 4, -d.y * 4, -d.z * 4, 0.18, 0.3, 0.1);
+      } else if (p.type === 'shuriken') {
+        p.mesh.rotation.y += dt * 45;
+        if (Math.random() < 0.6) spawnP(GLOW, q.x, q.y, q.z, -d.x * 3, 0, -d.z * 3, 0.18, 0.15, 0.04, [0.85, 0.8, 1]);
       } else if (p.type === 'mana') {
         for (let k = 0; k < 2; k++) spawnP(GLOW, q.x + rnd(0.15), q.y + rnd(0.15), q.z + rnd(0.15), -d.x * 4 + rnd(1), -d.y * 4 + rnd(1), -d.z * 4 + rnd(1), 0.3, 0.2, 0.04, [0.75, 0.5, 1]);
       } else if (p.type === 'fireball') {
@@ -94,6 +97,7 @@ function updateProjectiles(dt) {
       if (boom || p.t > p.life) {
         explode(q.x, q.y, q.z, p.R, p.power, { debris: p.debris, up: p.up ?? 1.5, ...(p.exo || {}) });
         if (p.ult) ultImpact(q.x, q.y, q.z, p.R, p.ult, p.lvl ?? 1);
+        if (p.onBoom) p.onBoom(q, p);
         if (p.type === 'meteor') { hitstop = 0.06; zoomPunch = Math.max(zoomPunch, 0.1); }
         boom = true;
       }

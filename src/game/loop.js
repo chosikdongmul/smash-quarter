@@ -43,7 +43,7 @@ function frame(now) {
     else if ((basicFiring || basicQ > 0) && basicCd <= 0 && !(act && act.busy) && !satPath.length && !bzHold) { useBasic(); basicQ = 0; }
   }
   if (muzzleT > 0) { muzzleT -= realDt; if (muzzleT <= 0) { muzzleSpr.visible = false; muzzleLight.intensity = 0; } }
-  if (started && !pickerOpen) { updateWave(dt); updateEnemies(dt); updateArrows(dt); updateHealth(dt); }
+  if (started && !pickerOpen) { updateAttractor(dt); updateWave(dt); updateEnemies(dt); updateArrows(dt); updateHealth(dt); }
   drawEnemies(dt);
   updateProjectiles(dt);
   updateDragon(dt);

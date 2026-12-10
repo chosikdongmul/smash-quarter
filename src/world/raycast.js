@@ -41,6 +41,7 @@ function updateAim() {
   const h = raycastVoxel(o.x, o.y, o.z, d.x, d.y, d.z, 500, false);
   aim.hit = h;
   if (h) { aim.p.set(h.px, h.py, h.pz); aim.n.set(h.nx, h.ny, h.nz); }
+  else if (viewMode === 'tps') { aim.p.set(o.x + d.x * 90, o.y + d.y * 90, o.z + d.z * 90); aim.n.set(-d.x, -d.y, -d.z); }
   else if (Math.abs(d.y) > 1e-4) {
     const t = (pl.pos.y - o.y) / d.y;
     aim.p.set(o.x + d.x * t, pl.pos.y, o.z + d.z * t); aim.n.set(0, 1, 0);
@@ -52,7 +53,7 @@ function updateAim() {
   if (e) { const ch = e.T.h * 0.55; aim.p.set(e.pos.x, e.pos.y + ch, e.pos.z); aim.n.set(0, 1, 0); aim.lift = ch; return; }
   // 바닥 윗면을 겨누면 그 자리에 선 사람의 가슴 높이를 겨눈 것으로 본다
   // (쿼터뷰라 가까운 곳을 겨누면 총알이 발밑으로 꽂히던 문제)
-  if (aim.n.y > 0.5) { aim.p.y += AIM_LIFT; aim.lift = AIM_LIFT; }
+  if (aim.n.y > 0.5 && viewMode !== 'tps') { aim.p.y += AIM_LIFT; aim.lift = AIM_LIFT; }
 }
 const _mv = new V3();
 function magnetTarget() {
@@ -80,11 +81,11 @@ function groundPoint(p, n) {
   while (y > 0 && !get(x, y, z)) y--;
   return new V3(p.x + n.x * 0.5, y + 1, p.z + n.z * 0.5);
 }
-function leapTarget() {
+function leapTarget(max = LEAP_MAX) {
   let tx = aim.p.x, tz = aim.p.z;
   const dx = tx - pl.pos.x, dz = tz - pl.pos.z, d = Math.hypot(dx, dz);
-  if (d > LEAP_MAX) { tx = pl.pos.x + dx / d * LEAP_MAX; tz = pl.pos.z + dz / d * LEAP_MAX; }
-  const ty = d <= LEAP_MAX && aim.hit && aim.n.y > 0.5 ? aim.p.y - aim.lift : topY(Math.floor(tx), Math.floor(tz));
+  if (d > max) { tx = pl.pos.x + dx / d * max; tz = pl.pos.z + dz / d * max; }
+  const ty = d <= max && aim.hit && aim.n.y > 0.5 ? aim.p.y - aim.lift : topY(Math.floor(tx), Math.floor(tz));
   return { x: tx, y: ty, z: tz };
 }
 function updateAimMarker() {
@@ -113,7 +114,7 @@ function updateAimMarker() {
     ring.quaternion.setFromUnitVectors(Z_AXIS, Y_AXIS);
     ring.scale.setScalar(s.R);
   } else if (s.aim === 'leap') {
-    const t = leapTarget();
+    const t = leapTarget(s.range);
     ring.visible = true;
     ring.position.set(t.x, t.y + 0.06, t.z);
     ring.quaternion.setFromUnitVectors(Z_AXIS, Y_AXIS);

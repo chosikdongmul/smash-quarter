@@ -11,12 +11,16 @@ document.getElementById('game').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 
 const VIEW = 34;
-const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 500);
+// camera: 지금 쓰는 카메라 (시점을 바꾸면 camOrtho ↔ camPersp로 바뀐다, core/camera.js의 setView)
+const camOrtho = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 500);
+const camPersp = new THREE.PerspectiveCamera(62, 1, 0.1, 400);
+let camera = camOrtho;
 function onResize() {
   const a = innerWidth / innerHeight, vh = a < 1 ? VIEW * 0.85 / a : VIEW;
-  camera.left = -vh * a / 2; camera.right = vh * a / 2;
-  camera.top = vh / 2; camera.bottom = -vh / 2;
-  camera.updateProjectionMatrix();
+  camOrtho.left = -vh * a / 2; camOrtho.right = vh * a / 2;
+  camOrtho.top = vh / 2; camOrtho.bottom = -vh / 2;
+  camOrtho.updateProjectionMatrix();
+  camPersp.aspect = a; camPersp.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 }
 addEventListener('resize', onResize);

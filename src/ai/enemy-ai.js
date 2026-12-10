@@ -80,7 +80,7 @@ function updateEnemies(dt) {
     if (e.atkT > 0) want = 0;
     let tx = dx / dist * want, tz = dz / dist * want;
     // 서로 밀어내기
-    for (let j = 0; j < n; j++) {
+    for (let j = 0; j < enemies.length; j++) {
       const o = enemies[j];
       if (o === e || o.dead) continue;
       const ox = p.x - o.pos.x, oz = p.z - o.pos.z, rr = T.r + o.r + 0.15, d2 = ox * ox + oz * oz;

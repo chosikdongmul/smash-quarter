@@ -3,6 +3,12 @@
 
 // ================= 직업과 기술 =================
 const ICON = {
+  shuriken: '<path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="#222" stroke="none"/>',
+  issen: '<path d="M3 17 L21 6" stroke-width="2.6" stroke-linecap="round"/><path d="M3 13 L12 8 M8 20 L19 13" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>',
+  assassin: '<path d="M5 14 L19 22 M19 14 L5 22" stroke-width="2.6" stroke-linecap="round"/><path d="M12 2 V10 M9 7 L12 10 L15 7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  finalhit: '<circle cx="12" cy="12" r="8" stroke-width="2.2" stroke-dasharray="5 3"/><path d="M8 16 L16 8" stroke-width="2.6" stroke-linecap="round"/>',
+  tag: '<rect x="7" y="2.5" width="10" height="19" rx="1" fill="currentColor" stroke="none"/><path d="M12 6 V18 M9.5 9 H14.5" stroke="#c22" stroke-width="1.8" stroke-linecap="round"/>',
+  shadow: '<circle cx="8" cy="7" r="3" fill="currentColor" stroke="none" opacity=".55"/><circle cx="16" cy="7" r="3" fill="currentColor" stroke="none" opacity=".55"/><circle cx="12" cy="10" r="3.4" fill="currentColor" stroke="none"/><path d="M5 22 Q12 11 19 22 Z" fill="currentColor" stroke="none"/>',
   mega: '<circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 2.5a9.5 9.5 0 1 1 -9.2 7.1" stroke-width="2.6" stroke-linecap="round"/><path d="M1.5 6.5l1.3 3.1 3.1-1.3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
   wind: '<path d="M14 4 Q22 12 14 20 Q18 12 14 4z" fill="currentColor" stroke="none"/><path d="M2 8h9M4 12h8M2 16h9" stroke-width="2" stroke-linecap="round"/>',
   crusher: '<path d="M12 21 L3 6 Q12 1 21 6z" fill="currentColor" stroke="none" opacity=".45"/><path d="M12 21 L3 6 M12 21 L21 6" stroke-width="2" stroke-linecap="round"/><path d="M12 4 l1.4 3.2 3.4.3-2.6 2.2.8 3.3-3-1.8-3 1.8.8-3.3-2.6-2.2 3.4-.3z" fill="currentColor" stroke="none"/>',
@@ -31,7 +37,7 @@ const ICON = {
 };
 const CLASSES = {
   warrior: { name: '전사', skills: [
-    { id: 'mega', name: '메가블레이드', tip: '메가블레이드 — 전 방향을 한 번에 휩쓸어 벱니다', cd: 0.9, aim: 'self', R: 4.2 },
+    { id: 'mega', name: '메가블레이드', tip: '메가블레이드 — 커서 쪽으로 순식간에 돌진해 지나간 자리와 주변을 벱니다', cd: 0.9, aim: 'leap', R: 4.2, range: 11 },
     { id: 'wind', name: '윈드 블레이드', tip: '윈드 블레이드 — 바람을 일으켜 앞을 가르는 검기를 날립니다', cd: 0.45, aim: 'none' },
     { id: 'crusher', name: '크래셔', tip: '크래셔 — 기를 모았다가 앞쪽 부채꼴에 검기를 난무시킵니다', cd: 3.0, aim: 'none' },
     { id: 'leap', name: '유성돌격', tip: '유성돌격 — 하늘로 솟구쳤다가 유성처럼 내리꽂힙니다', cd: 1.5, aim: 'leap', R: 5.4 },
@@ -44,6 +50,13 @@ const CLASSES = {
     { id: 'meteor', name: '메테오', tip: '메테오 — 하늘에서 거대한 운석이 떨어집니다', cd: 1.6, aim: 'ring', R: 7.5 },
     { id: 'blackhole', name: '블랙홀', tip: '블랙홀 — 주변을 빨아들인 뒤 폭발합니다', cd: 3.4, aim: 'ring', R: 5.5 },
     { id: 'cosmic', name: '코즈믹 브레이크', tip: '진필살기 코즈믹 브레이크 — 블랙홀이 순식간에 생겨나 주변을 통째로 소멸시킵니다', cd: 15, aim: 'ring', R: 13, lock: 0.5, ult: true }] },
+  rogue: { name: '도적', skills: [
+    { id: 'shuriken', name: '표창', tip: '표창 날리기 — 표창 세 개를 슈슈슉 던집니다', cd: 0.35, aim: 'box', lock: 0.15 },
+    { id: 'issen', name: '일섬', tip: '일섬 — 커서 쪽으로 최대 거리를 순식간에 돌진, 뒤따라온 거대한 칼날 검기가 길을 통째로 가릅니다', cd: 1.1, aim: 'none', range: 17, lock: 0.1 },
+    { id: 'assassin', name: '암살격', tip: '암살격 — 하늘 높이 순간이동한 뒤 핏빛에 휘감겨 내리꽂힙니다. 내려오는 동안 커서 쪽으로 방향을 틀 수 있습니다', cd: 2.4, aim: 'leap', R: 9, range: 26, lock: 0.1 },
+    { id: 'finalhit', name: '파이널 히트', tip: '파이널 히트 — 커서 쪽으로 다섯 번 순간이동, 이동할 때마다 한 박자 뒤 베이고 마지막에 지나온 길이 전부 터집니다', cd: 4.5, aim: 'none', lock: 0.1 },
+    { id: 'tag', name: '기폭찰', tip: '기폭찰 — 부적을 흩뿌려 붙입니다. 적에게 붙으면 따라다니다 연달아 터집니다', cd: 2.4, aim: 'ring', R: 4.5 },
+    { id: 'shadow', name: '그림자 군단', tip: '진필살기 그림자 군단 — 모습을 감추고 그림자 군단을 불러 범위 안을 쉴 새 없이 휘저어 몰살합니다', cd: 15, aim: 'ring', R: 12, lock: 0.3, ult: true }] },
   gunner: { name: '거너', skills: [
     { id: 'sniper', name: '중저격총', tip: '중저격총 — 초장거리 대구경 저격. 맞은 곳이 자잘하게 연쇄 폭발합니다', cd: 1.1, aim: 'box', lock: 0.35 },
     { id: 'bazooka', name: '레이저 바주카', tip: '레이저 바주카 — 누르고 있으면 충전, 떼면 발사. 충전할수록 굵고 길고 크게 밀려납니다', cd: 1.2, aim: 'box', hold: true, lock: 0.2 },

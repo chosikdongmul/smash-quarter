@@ -12,9 +12,13 @@ function slashPose(Q, a) {
   Q.brx = 0.15; Q.by = -0.06; Q.llx = 0.45; Q.lrx = -0.35;
 }
 
-// 1. 메가블레이드: 한 바퀴 돌며 전 방향을 벤다
-SK.mega = () => {
+// 1. 메가블레이드: 커서 쪽으로 순식간에 돌진해 지나간 자리를 베고, 도착해서 한 바퀴 돌며 전 방향을 벤다
+SK.mega = (s) => {
   sWhoosh(1);
+  const t = dashTarget(s.range), r = dashSlash(t.x, t.z, { color: 0x9fcfff, w: 2.0, power: 1.7 });
+  // 지나온 길에 거대한 빛의 베기 자국 → 한순간 뒤 길 전체가 베이며 터진다
+  slashMark(r.a.x - r.dx, r.a.y + 1.1, r.a.z - r.dz, r.b.x + r.dx * 2.5, r.b.y + 1.1, r.b.z + r.dz * 2.5, 1.6, { up: 2, color: 0x6aa8ff, dur: 0.5, draw: 0.05 });
+  later(0.1, () => issenBurst(r.a, r.b, 0x6aa8ff, 0xd4ecff));
   startAct({ id: 'mega', dur: 0.5, busy: true, moveMul: 0, snap: ['bry'], update(a) {
     if (!a.hit && a.t > 0.11) {
       a.hit = true;
@@ -93,9 +97,11 @@ const CR_CHARGE = 0.55, CR_FLURRY = 0.8;
 function crusherSlash(ox, oy, oz, yaw) {
   // 캐릭터를 축으로 부채꼴 안을 휘두르는 검 궤적
   const mid = yaw + rnd(FAN_HALF * 0.85), r = 1.8 + Math.random() * (FAN_R - 2.5);
-  const y = oy + 0.5 + Math.random() * 2.6, span = (1.0 + Math.random() * 1.0) * (Math.random() < 0.5 ? -1 : 1);
+  const y = oy + 1.2 + Math.random() * 2.8, span = (1.0 + Math.random() * 1.0) * (Math.random() < 0.5 ? -1 : 1);
   const color = SLASH_COLS[(Math.random() * SLASH_COLS.length) | 0];
-  swordTrail(ox, y, oz, r, mid, span, { tilt: rnd(1.0), w: 0.12 + Math.random() * 0.16, color, dur: 0.2 + Math.random() * 0.1, draw: 0.06 });
+  swordTrail(ox, y, oz, r, mid, span, { tilt: rnd(1.0), minY: oy + 0.6, w: 0.12 + Math.random() * 0.16, color, dur: 0.2 + Math.random() * 0.1, draw: 0.06 });
+  damageArc(ox, y, oz, r, mid, span, 0.6, { gap: 0.08 });
+  carveArc(ox, y, oz, r, mid, span, 1.5, { hh: 1.0, debris: 6 });
   return { x: ox + Math.sin(mid) * r, y, z: oz + Math.cos(mid) * r };
 }
 function crusherBlast(hd) {
@@ -113,9 +119,11 @@ function crusherBlast(hd) {
     fan.material.opacity = k < 0.45 ? 1 : (1 - k) / 0.55;
   } });
   // 마무리: 캐릭터를 축으로 부채꼴을 통째로 휩쓰는 거대한 검 궤적
-  [[4, 0.18, 1.3, 1], [7, -0.14, 2.0, -1], [10, 0.1, 1.0, 1]].forEach(([R, tl, h, sg], i) => later(i * 0.035, () =>
-    swordTrail(ox, oy + h, oz, R, yaw, (FAN_HALF * 2 + 0.6) * sg, { tilt: tl, w: 0.55, color: 0x4f8fff, dur: 0.42, draw: 0.09 })));
-  for (const sg of [-1, 1]) swordTrail(ox, oy + 1.2, oz, 8.5, yaw, FAN_HALF * 2 * sg, { tilt: sg * 0.65, w: 0.4, color: 0x6aa8ff, dur: 0.4, draw: 0.1 });
+  [[4, 0.18, 2.0, 1], [7, -0.14, 2.9, -1], [10, 0.1, 2.3, 1]].forEach(([R, tl, h, sg], i) => later(i * 0.035, () =>
+    (swordTrail(ox, oy + h, oz, R, yaw, (FAN_HALF * 2 + 0.6) * sg, { tilt: tl, minY: oy + 0.6, w: 0.55, color: 0x4f8fff, dur: 0.42, draw: 0.09 }),
+     damageArc(ox, oy + h, oz, R, yaw, FAN_HALF * 2 + 0.6, 2.2, { gap: 0 }),
+     carveArc(ox, oy + h, oz, R, yaw, FAN_HALF * 2 + 0.6, 1.9, { hh: 1.3, debris: 30 }))));
+  for (const sg of [-1, 1]) { swordTrail(ox, oy + 2.6, oz, 8.5, yaw, FAN_HALF * 2 * sg, { tilt: sg * 0.65, minY: oy + 0.6, w: 0.4, color: 0x6aa8ff, dur: 0.4, draw: 0.1 }); damageArc(ox, oy + 2.6, oz, FAN_R, yaw, FAN_HALF * 2, 1.6, { gap: 0 }); carveArc(ox, oy + 2.6, oz, 8.5, yaw, FAN_HALF * 2, 1.7, { hh: 1.2, debris: 20 }); }
   for (let k = 0; k < 34; k++) {
     const an = yaw + rnd(FAN_HALF);
     _w.set(Math.sin(an), 0.03 + Math.random() * 0.2, Math.cos(an)).normalize();
@@ -432,8 +440,10 @@ function bloodSlash(ox, oy, oz) {
   // 캐릭터를 축으로 사방팔방 휘두르는 붉은 검 궤적
   const color = BLOOD[(Math.random() * BLOOD.length) | 0];
   const mid = Math.random() * Math.PI * 2, r = 2 + Math.sqrt(Math.random()) * (BC_R - 2.5);
-  const y = oy + 0.4 + Math.random() * 3.6, span = (2 + Math.random() * 1.8) * (Math.random() < 0.5 ? -1 : 1);
-  swordTrail(ox, y, oz, r, mid, span, { tilt: rnd(1.25), w: 0.2 + Math.random() * 0.22, color, solid: true, core: 0xffe4e4, dur: 0.26 + Math.random() * 0.12, draw: 0.07 });
+  const y = oy + 1.2 + Math.random() * 4.0, span = (2 + Math.random() * 1.8) * (Math.random() < 0.5 ? -1 : 1);
+  damageArc(ox, y, oz, r, mid, span, 0.8, { gap: 0.07 });
+  carveArc(ox, y, oz, r, mid, span, 1.7, { hh: 1.0, debris: 5 });
+  swordTrail(ox, y, oz, r, mid, span, { tilt: rnd(1.25), minY: oy + 0.6, w: 0.2 + Math.random() * 0.22, color, solid: true, core: 0xffe4e4, dur: 0.26 + Math.random() * 0.12, draw: 0.07 });
   return { x: ox + Math.sin(mid) * r, y, z: oz + Math.cos(mid) * r };
 }
 function bloodBlast(ox, oy, oz) {
@@ -442,8 +452,11 @@ function bloodBlast(ox, oy, oz) {
   // 마무리: 캐릭터를 축으로 원 전체를 휩쓰는 거대한 붉은 검 궤적
   for (let i = 0; i < 8; i++) later(i * 0.04, () => {
     const R = BC_R * (0.4 + i / 7 * 0.6);
-    swordTrail(ox, oy + 0.8 + Math.random() * 2, oz, R, Math.random() * Math.PI * 2, (Math.PI * 1.6 + Math.random() * 0.8) * (i % 2 ? 1 : -1),
-      { tilt: rnd(0.3), w: 0.75, color: BLOOD[i % 4], solid: true, core: 0xffe4e4, dur: 0.6, draw: 0.12 });
+    const by = oy + 1.6 + Math.random() * 2.4, bm = Math.random() * Math.PI * 2, bs = (Math.PI * 1.6 + Math.random() * 0.8) * (i % 2 ? 1 : -1);
+    damageArc(ox, by, oz, R, bm, bs, 2.6, { gap: 0 });
+    carveArc(ox, by, oz, R, bm, bs, 2.1, { hh: 1.4, debris: 30 });
+    swordTrail(ox, by, oz, R, bm, bs,
+      { tilt: rnd(0.3), minY: oy + 0.6, w: 0.75, color: BLOOD[i % 4], solid: true, core: 0xffe4e4, dur: 0.6, draw: 0.12 });
   });
   for (let r = 2.5; r <= BC_R; r += 2.2) {
     const n = Math.max(4, Math.round(Math.PI * 2 * r / 2.5)), rr = r;

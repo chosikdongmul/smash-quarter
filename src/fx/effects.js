@@ -301,7 +301,10 @@ const TRAIL_FS = 'uniform vec3 uColor, uCoreCol; uniform float uHead, uOp, uHard
   '  #include <colorspace_fragment>\n}';
 const _tb = new THREE.Matrix4(), _tx = new V3(), _ty = new V3(), _tz = new V3();
 function swordTrail(cx, cy, cz, R, mid, span, o = {}) {
-  const dur = o.dur ?? 0.24, draw = o.draw ?? 0.08, w = (o.w ?? 0.2) * (o.solid ? 1.2 : 1), tilt = o.tilt ?? 0;
+  const dur = o.dur ?? 0.24, draw = o.draw ?? 0.08, w = (o.w ?? 0.2) * (o.solid ? 1.2 : 1);
+  let tilt = o.tilt ?? 0;
+  // minY: 궤적 끝이 이 높이 밑으로 내려가지 않게 기울기를 줄인다
+  if (o.minY !== undefined) { const mx = Math.asin(Math.min(1, Math.max(0, cy - o.minY) / R)); if (Math.abs(tilt) > mx) tilt = Math.sign(tilt) * mx; }
   const mat = new THREE.ShaderMaterial({
     vertexShader: TRAIL_VS, fragmentShader: TRAIL_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     blending: o.solid ? THREE.NormalBlending : THREE.AdditiveBlending,
@@ -387,5 +390,46 @@ function groundWave(cx, cy, cz, rMax, dur, power) {
       collapse(Math.floor(cx - rMax - 1), Math.floor(cy) - 6, Math.floor(cz - rMax - 1), Math.ceil(cx + rMax + 1), Math.floor(cy) + 6, Math.ceil(cz + rMax + 1), { x: cx, z: cz });
       return false;
     }
+  } });
+}
+
+// 베기 자국: a에서 b로 순식간에 그어지는 빛줄기 (바닥에 눕힌 것 + 세운 막). 굵기가 고르고 양끝만 뾰족하며, 사라질 땐 전체가 고르게 가늘어진다
+// W: 가운데 두께, o.up: 세운 칼날 막 높이(0이면 없음), o.draw: 그어지는 시간, o.dur: 전체 시간
+const lensGeo = (() => {
+  const N = 30, pos = [], idx = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, w = 0.5 * Math.min(1, t / 0.07, (1 - t) / 0.07);
+    pos.push(-w, 0, t, w, 0, t);
+    if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  return g;
+})();
+function slashMark(ax, ay, az, bx, by, bz, W, o = {}) {
+  const L = Math.hypot(bx - ax, by - ay, bz - az);
+  if (L < 0.3) return;
+  // 굵기가 고른 빛줄기라 같은 W면 렌즈 모양보다 두꺼워 보인다: 0.6배
+  W *= 0.6;
+  const dur = o.dur ?? 0.6, draw = o.draw ?? 0.06, up = (o.up ?? 0) * 0.6, col = o.color ?? 0x9a7bff;
+  const g = new THREE.Group();
+  g.position.set(ax, ay, az); g.lookAt(bx, by, bz);
+  const mats = [], sheets = [];
+  const add = (w, color, op, rotZ, y) => {
+    const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const s = new THREE.Mesh(lensGeo, m); s.rotation.z = rotZ; s.position.y = y; s.userData.w = w;
+    g.add(s); mats.push([m, op]); sheets.push(s);
+  };
+  add(W, col, 0.9, 0, 0); add(W * 0.32, o.core ?? 0xffffff, 1, 0, 0);
+  if (up) { add(up, col, 0.75, Math.PI / 2, 0); add(up * 0.3, o.core ?? 0xffffff, 0.95, Math.PI / 2, 0); }
+  scene.add(g);
+  const kill = () => { scene.remove(g); for (const [m] of mats) m.dispose(); };
+  addFx({ dispose: kill, update(f) {
+    const k = f.t / dur;
+    if (k >= 1) { kill(); return false; }
+    const d = Math.min(1, f.t / draw), q = f.t < draw ? 0 : (f.t - draw) / (dur - draw);
+    const thin = 1 - q, fade = q < 0.6 ? 1 : 1 - (q - 0.6) / 0.4;
+    for (const s of sheets) s.scale.set(s.userData.w * thin, 1, L * d);
+    for (const [m, op] of mats) m.opacity = op * Math.max(0, fade);
   } });
 }

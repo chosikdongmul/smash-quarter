@@ -5,7 +5,7 @@
 const pl = { pos: new V3(), vel: new V3(), onGround: false, yaw: Math.PI, walk: 0, visY: 0, land: 0, landK: 0, dj: false, flipT: 0 };
 const RUN = 12, JUMP_V = 14, DJUMP_V = 16, DASH_V = 32, DASH_T = 0.17, DASH_CD = 0.55;
 let jumpQ = 0, dashQ = 0, dashCd = 0;
-const CLS_TINT = { warrior: 0x8fc8ff, mage: 0xc08aff, gunner: 0xffb347 };
+const CLS_TINT = { warrior: 0x8fc8ff, mage: 0xc08aff, gunner: 0xffb347, rogue: 0x9a7bff };
 const PR = 0.3, PH = 1.7;
 function solidP(ix, iy, iz) {
   if (iy < 0 || iy >= H) return false;

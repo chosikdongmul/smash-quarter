@@ -20,6 +20,39 @@ function updateTNT(dt) {
   }
 }
 
+// 검기 궤적 안쪽(부채꼴)의 블록을 한꺼번에 벤다. 선이 아니라 선이 지나간 면 전체.
+// 높이는 cy ± hh 띠, 각도 판정은 damageArc와 같다
+function carveArc(cx, cy, cz, R, mid, span, power, o = {}) {
+  const hh = o.hh ?? 1.3, full = Math.abs(span) >= Math.PI * 2 - 0.01;
+  const half = Math.abs(span) / 2 + 0.12, Rr = R + 0.5;
+  const sm = Math.sin(mid), cm = Math.cos(mid);
+  const x0 = Math.floor(cx - Rr), x1 = Math.floor(cx + Rr), z0 = Math.floor(cz - Rr), z1 = Math.floor(cz + Rr);
+  const y0 = Math.max(1, Math.floor(cy - hh)), y1 = Math.min(H - 1, Math.floor(cy + hh));
+  const chance = o.debris === undefined ? 0.06 : Math.min(1, o.debris / Math.max(1, half * Rr * Rr * hh));
+  let removed = 0, bx0 = 1e9, by0 = 1e9, bz0 = 1e9, bx1 = -1e9, by1 = -1e9, bz1 = -1e9;
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+    const dx = x + 0.5 - cx, dz = z + 0.5 - cz, d = Math.hypot(dx, dz);
+    if (d > Rr) continue;
+    if (!full && d > 0.9 && Math.abs(Math.atan2(dx * cm - dz * sm, dx * sm + dz * cm)) > half) continue;
+    const p = power * (1 - 0.35 * d / Rr);
+    for (let y = y0; y <= y1; y++) {
+      const id = get(x, y, z);
+      if (!id || id === BEDROCK || p + (Math.random() - 0.5) * 0.18 <= MAT[id].hard) continue;
+      setV(x, y, z, 0); removed++;
+      if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; if (z < bz0) bz0 = z; if (z > bz1) bz1 = z;
+      if (id === TNT) triggerTNT(x + 0.5, y + 0.5, z + 0.5);
+      if (id === ICE) iceFront.push(x, y, z);
+      if (Math.random() < chance) {
+        const inv = d > 0.01 ? 1 / d : 0, sp = 6 + Math.random() * 6;
+        spawnDebris(x + 0.5, y + 0.5, z + 0.5, dx * inv * sp + (Math.random() - 0.5) * 3, 3 + Math.random() * 5, dz * inv * sp + (Math.random() - 0.5) * 3, voxelColor(x, y, z, id), 0.45 + Math.random() * 0.35);
+      }
+    }
+  }
+  destroyed += removed;
+  if (removed) collapse(bx0 - 1, by0 - 1, bz0 - 1, bx1 + 1, by1 + 1, bz1 + 1, { x: cx, z: cz });
+  return removed;
+}
+
 function explode(ex, ey, ez, R, power, o = {}) {
   damageArea(ex, ey, ez, R, power, o.src);
   const x0 = Math.floor(ex - R), x1 = Math.floor(ex + R);
@@ -115,6 +148,7 @@ function pushAround(ex, ey, ez, radius, force, affectPlayer) {
     const dx = pj.pos.x - ex, dy = pj.pos.y - ey, dz = pj.pos.z - ez, d = Math.hypot(dx, dy, dz) + 0.1;
     if (d < radius) { const f = force * (1 - d / radius) / d; pj.vel.x += dx * f; pj.vel.y += dy * f + 4; pj.vel.z += dz * f; }
   }
+  forceArea(ex, ey, ez, radius, force);
   if (affectPlayer && !(act && act.scripted)) {
     const dx = pl.pos.x - ex, dy = pl.pos.y + 0.9 - ey, dz = pl.pos.z - ez, d = Math.hypot(dx, dy, dz) + 0.1;
     if (d < radius) {

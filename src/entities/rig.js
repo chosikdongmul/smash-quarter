@@ -15,6 +15,7 @@ const LOOK = {
   warrior: { shirt: 0xb8342a, pants: 0x3a3f4a, boots: 0x4a3426, belt: 0x6b4a2a },
   mage: { shirt: 0x5b3fa8, pants: 0x3b2a6e, boots: 0x2a2030, belt: GOLDC },
   gunner: { shirt: 0x5f7a3a, pants: 0x7a6646, boots: 0x2f2a24, belt: 0x3a3a2e },
+  rogue: { shirt: 0x2f2b3d, pants: 0x23212d, boots: 0x16141c, belt: 0x6a4630 },
 };
 // 벽 뒤에 가려졌을 때만 보이는 실루엣: 캐릭터보다 먼저(불투명 단계에서) 그린다
 const silMat = new THREE.MeshBasicMaterial({ color: 0xffe3c8, opacity: 0.45, depthWrite: false, depthFunc: THREE.GreaterDepth, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
@@ -62,6 +63,24 @@ function buildRig(c) {
     part(hand, 0.18, 0.06, 1.25, 0xe3e9f0, 0, 0, 0.88);
     part(hand, 0.06, 0.07, 1.15, 0x9aa6b4, 0, 0, 0.86);
     tip.position.set(0, 0, 1.5);
+  } else if (c === 'rogue') {
+    const HOOD = 0x3a3450, SCARF = 0x9a2436;
+    part(headG, 0.54, 0.28, 0.54, HOOD, 0, 0.38, -0.01);                          // 두건
+    for (const sx of [-0.26, 0.26]) part(headG, 0.06, 0.34, 0.5, HOOD, sx, 0.18, -0.03);
+    part(headG, 0.5, 0.36, 0.08, HOOD, 0, 0.2, -0.25);
+    part(headG, 0.5, 0.17, 0.04, SCARF, 0, 0.07, 0.24);                           // 복면
+    part(torsoG, 0.66, 0.14, 0.42, SCARF, 0, 0.6, 0);                             // 목도리
+    part(torsoG, 0.1, 0.5, 0.44, 0x4a3a2a, 0.2, 0.32, 0).rotation.x = 0;
+    cape = grp(torsoG, 0.14, 0.6, -0.22);                                          // 목도리 자락 (망토처럼 펄럭)
+    part(cape, 0.16, 0.9, 0.04, SCARF, 0, -0.45, 0);
+    part(cape, 0.14, 0.7, 0.04, SCARF, -0.2, -0.35, 0.01);
+    part(hand, 0.08, 0.1, 0.2, 0x2a1e18, 0, 0, 0);                                // 단검 (오른손)
+    part(hand, 0.24, 0.06, 0.06, 0x8a8f9a, 0, 0, 0.11);
+    part(hand, 0.05, 0.11, 0.62, 0xd8dee8, 0, 0, 0.45);
+    const handL = grp(armL, 0, -0.6, 0);                                           // 단검 (왼손, 역수)
+    part(handL, 0.08, 0.1, 0.2, 0x2a1e18, 0, 0, 0);
+    part(handL, 0.05, 0.5, 0.11, 0xd8dee8, 0, -0.3, 0.02);
+    tip.position.set(0, 0, 0.75);
   } else if (c === 'mage') {
     part(hips, 0.66, 0.46, 0.44, L.shirt, 0, -0.2, 0);                          // 로브 자락
     part(headG, 0.36, 0.22, 0.08, 0xf2efe6, 0, 0.04, 0.24);                      // 수염
