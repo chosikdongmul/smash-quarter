@@ -626,7 +626,7 @@ defineClass('rogue', {
   unlock: { cls: 'warrior', lv: 10, gold: 3000 },   // 열기 조건 (meta.js)
   look: { shirt: 0x2f2b3d, pants: 0x23212d, boots: 0x16141c, belt: 0x6a4630 },
   skills: [
-    { id: 'shuriken', lv: 1, name: '표창', tip: '표창 날리기 — 표창 세 개를 슈슈슉 던집니다', cd: 0.35, aim: 'box', lock: 0.15 },
+    { id: 'shuriken', lv: 1, proj: true, name: '표창', tip: '표창 날리기 — 표창 세 개를 슈슈슉 던집니다', cd: 0.35, aim: 'box', lock: 0.15 },
     { id: 'issen', lv: 5, name: '일섬', tip: '일섬 — 커서 쪽으로 최대 거리를 순식간에 돌진, 뒤따라온 거대한 칼날 검기가 길을 통째로 가릅니다', cd: 1.1, aim: 'none', range: 17, lock: 0.1 },
     { id: 'assassin', lv: 10, name: '암살격', tip: '암살격 — 하늘 높이 순간이동한 뒤 핏빛에 휘감겨 내리꽂힙니다. 내려오는 동안 커서 쪽으로 방향을 틀 수 있습니다', cd: 2.4, aim: 'leap', R: 9, range: 26, lock: 0.1 },
     { id: 'finalhit', lv: 15, name: '파이널 히트', tip: '파이널 히트 — 커서 쪽으로 다섯 번 순간이동, 이동할 때마다 한 박자 뒤 베이고 마지막에 지나온 길이 전부 터집니다', cd: 4.5, aim: 'none', lock: 0.1 },

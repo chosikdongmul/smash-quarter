@@ -1,6 +1,12 @@
 'use strict';
 // 기술 크기 배율: 이펙트·판정 반경을 한꺼번에 키운다 (SKL_B: 블록이 부서지는 반경은 덜 키움)
-const SKL = 1.25, SKL_B = 1.12;
+const SKL0 = 1.25, SKL_B0 = 1.12;
+let SKL = SKL0, SKL_B = SKL_B0;
+// 강화 수치 (game/cards.js): 지금 실행 중인 기술의 범위(area)·대미지(dmg)·투사체(shots·pierce·split) 배율.
+// 기술이 나중에 터뜨리는 것(later·addFx·startAct·발사체)도 시전 순간의 값을 기억했다가 그대로 쓴다.
+const CM0 = Object.freeze({ area: 1, dmg: 1, shots: 0, pierce: 0, split: 0 });
+let CM = CM0;
+function useCM(m) { CM = m || CM0; SKL = SKL0 * CM.area; SKL_B = SKL_B0 * (1 + (CM.area - 1) * 0.6); }
 // 월드 상수, 공용 도구(V3·rnd), 연출 공용 상태(hitstop 등)
 
 // ================= 월드 상수 =================

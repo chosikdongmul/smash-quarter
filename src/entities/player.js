@@ -70,7 +70,7 @@ function updatePlayer(dt) {
   if (touchMove.x || touchMove.y) { ix += fx * -touchMove.y + rx * touchMove.x; iz += fz * -touchMove.y + rz * touchMove.x; }
   const il = Math.hypot(ix, iz);
   castLock -= dt;
-  const SPEED = castLock > 0 ? 0 : RUN * (dragon ? 1.55 : 1) * (act ? act.moveMul ?? 1 : 1) * (bzHold ? 0.35 : 1);
+  const SPEED = castLock > 0 ? 0 : RUN * (pl.spdMul || 1) * (dragon ? 1.55 : 1) * (act ? act.moveMul ?? 1 : 1) * (bzHold ? 0.35 : 1);
   const tx = il ? ix / il * SPEED : 0, tz = il ? iz / il * SPEED : 0;
   if (act && act.vel) { pl.vel.x = act.vel.x; pl.vel.z = act.vel.z; }
   else {

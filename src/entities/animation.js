@@ -7,17 +7,20 @@ const PKEYS = Object.keys(POSE0);
 const P = { ...POSE0 }, CUR = { ...POSE0 };
 let act = null, animT = 0, castGlow = 0, recoil = 0, stepPhase = 0, aimPitch = 0;
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
-function startAct(o) { if (act) endAct(); act = Object.assign({ t: 0 }, o); }
+function startAct(o) { if (act) endAct(); act = Object.assign({ t: 0, cm: CM }, o); }
 function endAct() {
   if (!act) return;
   const a = act; act = null;
-  if (a.end) a.end(a);
+  if (a.end) { useCM(a.cm); a.end(a); useCM(CM0); }
   CUR.brx = wrapA(CUR.brx); CUR.bry = wrapA(CUR.bry);
 }
 function updateAct(dt) {
   if (!act) return;
   act.t += dt;
-  if (act.update(act, dt) === false) endAct();
+  useCM(act.cm);
+  const r = act.update(act, dt);
+  useCM(CM0);
+  if (r === false) endAct();
 }
 function footDust() {
   const col = groundCol(pl.pos.x, pl.pos.y, pl.pos.z);

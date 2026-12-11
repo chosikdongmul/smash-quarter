@@ -148,6 +148,7 @@ function spawnEnemy(type, x, y, z) {
 let hitFxCd = 0, hitSndCd = 0;
 function hitEnemy(e, dmg, dir) {
   if (e.dead) return;
+  dmg *= CM.dmg;   // 기술 대미지 강화
   const T = e.T, p = e.pos;
   let blocked = false;
   // 방패병: 앞에서 오는 공격은 방패로 많이 막는다 (dir은 폭발 → 적 방향)
@@ -191,7 +192,7 @@ function hitEnemy(e, dmg, dir) {
 }
 
 function killEnemy(e, dir) {
-  runKill();
+  runKill(); battleKill(e);
   e.dead = true;
   removeCombatant(e);
   enemyKills++;

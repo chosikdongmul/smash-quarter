@@ -6,6 +6,7 @@ const scoreEl = document.getElementById('score');
 let shownScore = -1, last = performance.now();
 setClass('warrior');
 newWorld((Math.random() * 1e9) | 0);
+setTimeout(warmShaders, 400);   // 시작 화면에 있는 동안 이펙트 셰이더를 미리 만든다
 
 function frame(now) {
   requestAnimationFrame(frame);
@@ -13,8 +14,10 @@ function frame(now) {
   last = now;
   let dt = realDt;
   if (hitstop > 0) { hitstop -= realDt; dt *= 0.06; }
+  if (slowmo > 0) { slowmo -= realDt; dt *= 0.3; }   // 진화 첫 발동 (game/cards.js)
+  if (cardOpen) dt = 0;   // 카드 고르는 동안 멈춤 (game/cards.js)
   updateStreaming(started ? 6 : 12);
-  const live = started && !pickerOpen && !plHp.dead;
+  const live = started && !pickerOpen && !plHp.dead && !cardOpen;
   if (live) { updateAct(dt); updatePlayer(dt); }
   updatePlayerVisual(dt);
   updateCamera(dt);
@@ -58,6 +61,7 @@ function frame(now) {
   updateAimMarker();
   updateCooldownUI();
   metaTick(dt);
+  updateCards(dt);
   for (const k of dirty) { const c = chunks.get(k); if (c && c.data && c.meshed && neighborsReady(c)) buildChunkMesh(c); }
   dirty.clear();
   renderer.render(scene, camera);

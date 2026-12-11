@@ -18,6 +18,7 @@ function ejectCasing() {
   spawnDebris(g.x - Math.sin(pl.yaw) * 0.8, g.y, g.z - Math.cos(pl.yaw) * 0.8, rx * (2.5 + Math.random() * 2), 3 + Math.random() * 2, rz * (2.5 + Math.random() * 2), [0.95, 0.75, 0.3], 0.14, null, 2.5);
 }
 function fireBullets(n, spread, R, power) {
+  if (CM.shots) { n += CM.shots; spread += 0.02; }   // 투사체 추가 강화
   const m = tipPos(), base = aim.p.clone().sub(m).normalize();
   for (let k = 0; k < n; k++) {
     const d = base.clone(); d.x += rnd(spread); d.y += rnd(spread); d.z += rnd(spread); d.normalize();

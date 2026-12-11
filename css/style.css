@@ -166,3 +166,38 @@ body.touch .slot .lk{font-size:9px}
 #clsname small{font:700 13px "Noto Sans KR",sans-serif;color:#ffd27a;margin-left:2px}
 #clsxp{position:absolute;left:0;bottom:0;height:4px;background:linear-gradient(90deg,#ff9a3c,#ffd27a);transition:width .25s}
 #result .gain small{font-size:12px;opacity:.75;font-weight:400}
+
+/* 전투 레벨 · 카드 고르기 (game/cards.js) */
+#btbox{min-width:96px}
+#btbox .btbar{height:5px;border-radius:3px;background:rgba(0,0,0,.35);margin-top:4px;overflow:hidden}
+#btbox .btbar i{display:block;height:100%;background:linear-gradient(90deg,#7fd0ff,#d2f0ff);transition:width .2s}
+#cards{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:rgba(10,14,28,.62);padding:12px}
+#cards.show{display:grid}
+#cards .cwrap{text-align:center;color:#fff;max-width:900px}
+#cards h2{margin:0;font:400 36px "Black Han Sans",sans-serif;color:#ffd27a;text-shadow:0 3px 0 #7a3a00}
+#cards p{margin:4px 0 14px;font-size:15px}
+#cards p span{opacity:.65}
+#cards .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#cards .card{position:relative;width:230px;min-height:210px;border:3px solid rgba(255,255,255,.18);border-radius:16px;padding:14px 14px 12px;background:linear-gradient(#2c3352,#1d2238);color:#fff;font:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:8px;box-shadow:0 8px 0 rgba(0,0,0,.35);transition:transform .12s,border-color .12s}
+#cards .card:hover,#cards .card:focus-visible{transform:translateY(-6px);border-color:#ffd27a;outline:none}
+#cards .card.pas{background:linear-gradient(#244a5a,#173340)}
+#cards .card.heal{background:linear-gradient(#2d5a35,#1c3a22)}
+#cards .card.rare{border-color:#b98cff;box-shadow:0 8px 0 rgba(0,0,0,.35),0 0 22px rgba(170,120,255,.45)}
+#cards .card kbd{position:absolute;top:8px;right:10px;font:700 12px "Noto Sans KR",sans-serif;opacity:.5}
+#cards .card .tag{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#cfe0ff}
+#cards .card .tag svg{width:26px;height:26px;fill:none;stroke:currentColor;flex:none}
+#cards .card b{font:400 24px/1.15 "Black Han Sans",sans-serif;color:#ffe9b8}
+#cards .card .d{font-size:14px;line-height:1.45;opacity:.9}
+#cards .card .pips{margin-top:auto;letter-spacing:3px;color:#ffd27a;font-size:13px}
+#cards .reroll{margin-top:16px;border:0;border-radius:10px;padding:9px 18px;font:700 14px "Noto Sans KR",sans-serif;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+#cards .reroll:hover:not(:disabled){background:rgba(255,255,255,.26)}
+#cards .reroll:disabled{opacity:.4;cursor:default}
+@media (max-width:760px){#cards .card{width:min(92vw,300px);min-height:0}#cards h2{font-size:28px}}
+
+/* 변형 · 진화 카드 */
+#cards .card.var{background:linear-gradient(#4a3460,#2c1f3d);border-color:rgba(200,150,255,.45)}
+#cards .card.evo{background:linear-gradient(#6a4a12,#3a2708);border-color:#ffd27a;box-shadow:0 8px 0 rgba(0,0,0,.35),0 0 28px rgba(255,200,90,.6);animation:evoGlow 1.2s ease-in-out infinite alternate}
+#cards .card.evo b{color:#fff2c8;font-size:28px}
+@keyframes evoGlow{to{box-shadow:0 8px 0 rgba(0,0,0,.35),0 0 44px rgba(255,210,110,.9)}}
+#cards .card small{opacity:.7;font-size:12px}
+#cards .card .hint{font-size:12px;line-height:1.35;color:#ffd27a;opacity:.9}

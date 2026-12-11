@@ -5,13 +5,13 @@
 // 적의 공격은 hurtPlayer()를 직접 부른다.
 
 const PL_MAX_HP = 100, PL_INVULN = 0.7, PL_DEAD_T = 2.6;
-const plHp = { hp: PL_MAX_HP, inv: 0, on: false, dead: false, deadT: 0 };
+const plHp = { hp: PL_MAX_HP, max: PL_MAX_HP, inv: 0, on: false, dead: false, deadT: 0 };
 const hpEl = document.getElementById('hpbar'), hpFill = hpEl.querySelector('.hpfill'), hpTxt = hpEl.querySelector('.hptxt');
 let shownHp = -1;
 
 function showHealth(on) { plHp.on = on; hpEl.hidden = !on; shownHp = -1; if (!on) pg.visible = true; }
-function resetHealth() { plHp.hp = PL_MAX_HP; plHp.inv = 1.5; plHp.dead = false; pg.visible = true; shownHp = -1; }
-function healPlayer(n) { plHp.hp = Math.min(PL_MAX_HP, plHp.hp + n); }
+function resetHealth() { plHp.max = PL_MAX_HP; plHp.hp = PL_MAX_HP; plHp.inv = 1.5; plHp.dead = false; pg.visible = true; shownHp = -1; }
+function healPlayer(n) { plHp.hp = Math.min(plHp.max, plHp.hp + n); }
 
 // dir: 밀려날 수평 방향(대략 단위 벡터), kb: 넉백 세기
 function hurtPlayer(dmg, dir, kb = 8) {
@@ -57,8 +57,8 @@ function updateHealth(dt) {
   const v = Math.ceil(plHp.hp);
   if (v !== shownHp) {
     shownHp = v;
-    hpFill.style.width = (v / PL_MAX_HP * 100) + '%';
+    hpFill.style.width = (v / plHp.max * 100) + '%';
     hpFill.classList.toggle('low', v <= 30);
-    hpTxt.textContent = `체력 ${v} / ${PL_MAX_HP}`;
+    hpTxt.textContent = `체력 ${v} / ${plHp.max}`;
   }
 }

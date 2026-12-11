@@ -441,7 +441,7 @@ defineClass('mage', {
   unlock: { anyLv: 20, gold: 10000 },   // 열기 조건 (meta.js)
   look: { shirt: 0x5b3fa8, pants: 0x3b2a6e, boots: 0x2a2030, belt: GOLDC },
   skills: [
-    { id: 'fireball', lv: 1, name: '화염구', tip: '화염구 — 터지는 불덩이를 날립니다', cd: 0.4, aim: 'ring', R: 3.6 },
+    { id: 'fireball', lv: 1, proj: true, name: '화염구', tip: '화염구 — 터지는 불덩이를 날립니다', cd: 0.4, aim: 'ring', R: 3.6 },
     { id: 'lightning', lv: 3, name: '번개', tip: '번개 — 벼락이 내리꽂히고 주변으로 번집니다', cd: 0.75, aim: 'ring', R: 2.8 },
     { id: 'frost', lv: 5, name: '프로스트 노바', tip: '프로스트 노바 — 가운데부터 얼음 필드가 번지고 얼음꽃이 피어납니다. 안의 적은 얼었다가 꽃이 깨질 때 함께 산산조각. 언 땅을 때리면 우수수 부서집니다', cd: 3.0, aim: 'ring', R: 9.6 },
     { id: 'meteor', lv: 10, name: '메테오', tip: '메테오 — 하늘에서 거대한 운석이 떨어집니다', cd: 1.6, aim: 'ring', R: 7.5 },

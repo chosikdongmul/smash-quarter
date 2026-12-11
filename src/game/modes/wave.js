@@ -11,7 +11,7 @@ let shownWave = '';
 
 // 시작 화면의 모드 버튼
 const modeBtns = [...document.querySelectorAll('#start .mode')];
-function markMode(m) { pendingMode = m; for (const b of modeBtns) b.classList.toggle('on', b.dataset.m === m); }
+function markMode(m) { pendingMode = m; for (const b of modeBtns) b.classList.toggle('on', b.dataset.m === m); renderPicker(); }
 for (const b of modeBtns) b.addEventListener('click', () => markMode(b.dataset.m));
 // 직업 버튼을 누르면(hud.js가 게임을 시작한 뒤) 고른 모드를 적용
 document.getElementById('start').addEventListener('click', e => {
@@ -31,6 +31,7 @@ function setMode(m) {
     showHealth(false); waveEl.hidden = true;
   }
   shownWave = '';
+  applySkillLocks();
 }
 
 function startWaves() {

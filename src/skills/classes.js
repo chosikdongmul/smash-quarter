@@ -69,3 +69,9 @@ function castAct(kind, dur = 0.35) {
 }
 function tipPos() { return rig.tip.getWorldPosition(new V3()); }
 const SK = {};
+
+// 판 안 변형·진화 카드 등록 (game/cards.js가 씀). 직업 파일 맨 아래에서 부른다
+const VARIANTS = {}, EVOS = [];
+function defineVariants(id, list) { VARIANTS[id] = list; }
+// o: { k, skill, name, desc, needPas(공용 카드 k) 또는 needSkill(열려 있어야 하는 기술 id), needText }
+function defineEvo(o) { EVOS.push(o); }

@@ -17,8 +17,11 @@ function clsMeta(id) { return META.cls[id] || (META.cls[id] = { lv: 1, xp: 0 });
 function xpNeed(lv) { return Math.round(40 + 30 * lv + 6 * lv * lv); }
 const MAX_LV = 30;
 
-function skillOpen(id, s) { return META_ALL || clsMeta(id).lv >= s.lv; }
-function classOpen(id) { return META_ALL || !CLASSES[id].unlock || !!META.unlocked[id]; }
+// 샌드박스는 연습장: 모든 직업·기술이 열리고 쿨타임도 없다 (직업 화면에선 고른 모드 기준)
+function freeMode() { return (pickerOpen ? pendingMode : gameMode) === 'sandbox'; }
+function classOwned(id) { return !CLASSES[id].unlock || !!META.unlocked[id]; }   // 실제로 연 직업인지
+function skillOpen(id, s) { return META_ALL || freeMode() || clsMeta(id).lv >= s.lv; }
+function classOpen(id) { return META_ALL || freeMode() || classOwned(id); }
 // 해금 조건을 채웠는지: { anyLv: 15 } 아무 직업이나 Lv15 / { cls: 'warrior', lv: 10 } 전사 Lv10
 function unlockReqMet(id) {
   const u = CLASSES[id].unlock;
@@ -46,7 +49,7 @@ function tryUnlockClass(id) {
 
 // ---------- 한 판 기록 ----------
 const run = { on: false, kills: 0, blocks: 0, blockXp: 0, waves: 0, cls: 'warrior' };
-function runStart() { run.on = gameMode === 'wave'; run.kills = 0; run.blocks = 0; run.blockXp = 0; run.waves = 0; run.cls = cls; }
+function runStart() { run.on = gameMode === 'wave'; run.kills = 0; run.blocks = 0; run.blockXp = 0; run.waves = 0; run.cls = cls; resetBattle(); }
 
 // 경험치 주기 (레벨업이면 알림·기술 해금). quiet: 결과 창에서 따로 알릴 때
 function gainXp(id, xp, quiet) {
@@ -74,7 +77,7 @@ function metaTick(dt) {
   lastDestroyed = destroyed;
   if (d > 0 && started && !pickerOpen) {
     if (run.on) run.blocks += d;
-    blockXpAcc += d * BLOCK_XP;
+    if (classOwned(cls)) blockXpAcc += d * BLOCK_XP;   // 아직 안 연 직업(샌드박스에서 써 보는 중)은 경험치 없음
     if (blockXpAcc >= 1) {
       const x = Math.floor(blockXpAcc); blockXpAcc -= x;
       if (run.on) run.blockXp += x;
@@ -102,6 +105,7 @@ function runWave(n) { if (run.on) run.waves = Math.max(run.waves, n); }
 function settleRun(why) {
   if (!run.on) return;
   run.on = false;
+  resetBattle();   // 판 안의 강화(전투 레벨·카드)는 판이 끝나면 사라짐
   const blocks = run.blocks;
   if (!run.kills && !run.waves && blocks < 40) return;   // 사실상 아무것도 안 한 판
   const xp = run.kills * 3 + run.waves * 25;   // 블록 경험치(run.blockXp)는 부술 때 이미 받음
@@ -175,7 +179,7 @@ function renderPicker() {
   }).join('');
   let g = document.getElementById('goldline');
   if (!g) { g = document.createElement('p'); g.id = 'goldline'; box.parentNode.insertBefore(g, box); }
-  g.innerHTML = `골드 <b>${META.gold}</b>${META_ALL ? ' · <em>시험 모드: 전부 열림 (?unlock=all)</em>' : ''}`;
+  g.innerHTML = `골드 <b>${META.gold}</b>${META_ALL ? ' · <em>시험 모드: 전부 열림 (?unlock=all)</em>' : freeMode() ? ' · <em>샌드박스: 모든 직업·기술 열림, 쿨타임 없음</em>' : ''}`;
 }
 
 renderPicker();

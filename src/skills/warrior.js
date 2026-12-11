@@ -14,15 +14,24 @@ function slashPose(Q, a) {
 
 // 1. 메가블레이드: 커서 쪽으로 순식간에 돌진해 지나간 자리를 베고, 도착해서 한 바퀴 돌며 전 방향을 벤다
 SK.mega = (s) => {
+  const v = skVar('mega'), bomb = skEvo('bombblade');
+  if (v === 'whirl') useCM({ ...CM, area: CM.area * 1.4 });   // 대회전: 돌진 없이 제자리에서 크게 두 바퀴
+  if (bomb) evoMoment('bombblade');
   sWhoosh(1);
-  const t = dashTarget(s.range), r = dashSlash(t.x, t.z, { color: 0x9fcfff, w: 2.0, power: 1.7 });
-  // 지나온 길에 거대한 빛의 베기 자국 → 한순간 뒤 길 전체가 베이며 터진다
-  slashMark(r.a.x - r.dx, r.a.y + 1.1, r.a.z - r.dz, r.b.x + r.dx * 2.5, r.b.y + 1.1, r.b.z + r.dz * 2.5, 1.6, { up: 2, color: 0x6aa8ff, dur: 0.5, draw: 0.05 });
-  later(0.1, () => issenBurst(r.a, r.b, 0x6aa8ff, 0xd4ecff));
-  startAct({ id: 'mega', dur: 0.5, busy: true, moveMul: 0, snap: ['bry'], update(a) {
-    if (!a.hit && a.t > 0.11) {
-      a.hit = true;
+  if (v !== 'whirl') {
+    const t = dashTarget(s.range), r = dashSlash(t.x, t.z, { color: 0x9fcfff, w: 2.0, power: 1.7 });
+    // 지나온 길에 거대한 빛의 베기 자국 → 한순간 뒤 길 전체가 베이며 터진다
+    slashMark(r.a.x - r.dx, r.a.y + 1.1, r.a.z - r.dz, r.b.x + r.dx * 2.5, r.b.y + 1.1, r.b.z + r.dz * 2.5, 1.6, { up: 2, color: 0x6aa8ff, dur: 0.5, draw: 0.05 });
+    later(0.1, () => issenBurst(r.a, r.b, 0x6aa8ff, 0xd4ecff));
+    if (bomb) bombPath(r.a, r.b);
+  }
+  // 연쇄 돌진: 끝나면 가까운 적에게 두 번 더 (추가 시전 예약을 빌려 씀)
+  if (v === 'chain' && !extraCast) for (let k = 1; k <= 2; k++) BT.extraQ.push({ id: 'mega', t: 0.05 * k, aimFn: () => { const e = nearestEnemy(pl.pos, 18); return e && e.pos; } });
+  startAct({ id: 'mega', dur: v === 'whirl' ? 0.66 : 0.5, busy: true, moveMul: 0, snap: ['bry'], v, bomb, update(a) {
+    if ((!a.hit && a.t > 0.11) || (a.v === 'whirl' && a.hit === 1 && a.t > 0.34)) {
+      a.hit = (a.hit || 0) + 1;
       const x = pl.pos.x, y = pl.pos.y, z = pl.pos.z;
+      if (a.bomb) bombRing(x, y, z);
       sSlash(); sSonic(0.7);
       impactFrame(0.05, '#cfe4ff');
       // 높이 3단으로 겹친 회전 검기
@@ -57,28 +66,36 @@ SK.mega = (s) => {
 };
 
 // 2. 윈드 블레이드: X자로 교차하는 바람 검기 두 장을 날린다
-function launchWindBlade(hd, y, tilt) {
+function launchWindBlade(hd, y, tilt, ghost, big) {
   const mesh = new THREE.Mesh(bladeGeo, new THREE.MeshBasicMaterial({ color: 0xe6f8ff, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
   mesh.rotation.order = 'YXZ';
   mesh.rotation.y = Math.atan2(hd.x, hd.z); mesh.rotation.z = tilt;
   const p0 = new V3(pl.pos.x + hd.x * 0.8, y, pl.pos.z + hd.z * 0.8);
   mesh.position.copy(p0);
   scene.add(mesh);
-  projs.push({ type: 'wind', mesh, pos: p0, dir: hd.clone(), tilt, speed: 27, t: 0, life: 1.05, acc: 0, trail: 0 });
+  projs.push({ type: 'wind', mesh, pos: p0, dir: hd.clone(), tilt, speed: big ? 19 : 27, t: 0, life: big ? 1.5 : 1.05, acc: 0, trail: ghost ? 0.035 : 0, ghost, big });
 }
 SK.wind = (s, chest, dir, hd) => {
   slashFlip = !slashFlip;
   const flip = slashFlip;
   sWhoosh(1);
-  startAct({ id: 'wind', dur: 0.32, busy: true, moveMul: 0, flip, hd: hd.clone(), update(a) {
+  startAct({ id: 'wind', dur: 0.32, busy: true, moveMul: 0, flip, hd: hd.clone(), v: skVar('wind'), update(a) {
     if (!a.hit && a.t > 0.07) {
       a.hit = true;
       const y = pl.pos.y + 1.1, t0 = flip ? -0.55 : 0.55;
       sSlash(); sSonic(0.5);
       impactFrame(0.04, '#cfe4ff');
       slashFx(pl.pos.x, y, pl.pos.z, pl.yaw, { flip, tilt: t0, color: 0xdff6ff, scale: 1.4 });
-      launchWindBlade(a.hd, y, t0);
-      later(0.06, () => { launchWindBlade(a.hd, y + 0.2, -t0); sSlash(); });
+      if (a.v === 'storm') {
+        // 폭풍 연사: 다섯 장이 부채꼴로
+        for (const an of [-0.34, -0.17, 0, 0.17, 0.34]) { const c = Math.cos(an), sn = Math.sin(an); launchWindBlade(new V3(a.hd.x * c + a.hd.z * sn, 0, -a.hd.x * sn + a.hd.z * c), y, an < 0 ? -t0 : t0); }
+      } else if (a.v === 'giant') {
+        launchWindBlade(a.hd, y + 0.5, t0, false, 1.7);   // 거대 검기: 한 장이 크고 느리고 세게
+        sSonic(1); shake = Math.max(shake, 0.8);
+      } else {
+        launchWindBlade(a.hd, y, t0);
+        later(0.06, () => { launchWindBlade(a.hd, y + 0.2, -t0, true); sSlash(); });
+      }
       const p0 = new V3(pl.pos.x + a.hd.x * 1.2, y, pl.pos.z + a.hd.z * 1.2);
       vaporCone(p0, a.hd, { dur: 0.28, opacity: 0.85 });
       shockwave(p0.x, y, p0.z, { dir: a.hd, r1: 5, dur: 0.26, opacity: 0.95 });
@@ -104,7 +121,7 @@ function crusherSlash(ox, oy, oz, yaw) {
   carveArc(ox, y, oz, r, mid, span, 1.5, { hh: 1.0, debris: 6 });
   return { x: ox + Math.sin(mid) * r, y, z: oz + Math.cos(mid) * r };
 }
-function crusherBlast(hd) {
+function crusherBlast(hd, a) {
   const ox = pl.pos.x, oy = pl.pos.y, oz = pl.pos.z, yaw = Math.atan2(hd.x, hd.z);
   impactFrame(0.07, '#cfe4ff'); hitstop = 0.14; zoomPunch = 0.2; shake = Math.max(shake, 2.6);
   sSlam(); sZap(); sSonic(1);
@@ -148,6 +165,10 @@ function crusherBlast(hd) {
   shockwave(ox, oy + 0.5, oz, { r1: 16, dur: 0.45, color: 0xd4ecff });
   lightPulse(ox + hd.x * 4, oy + 1, oz + hd.z * 4, 6, 0x7fbfff);
   pushAround(ox + hd.x * 5, oy + 1, oz + hd.z * 5, 10, 22, false);
+  if (!a) return;
+  if (a.v === 'rift') crusherRift(ox, oy, oz, hd);
+  if (a.v === 'quake') { const qx = ox + hd.x * 6, qz = oz + hd.z * 6; later(0.45, () => crusherQuake(qx, oy, qz, 6)); later(0.9, () => crusherQuake(qx, oy, qz, 9)); }
+  if (a.tect) tectonic(ox, oy, oz, hd);
 }
 SK.crusher = (s, chest, dir, hd) => {
   const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x5aa8ff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
@@ -155,7 +176,7 @@ SK.crusher = (s, chest, dir, hd) => {
   gring.rotation.x = -Math.PI / 2;
   scene.add(aura, gring);
   sCharge(CR_CHARGE);
-  startAct({ id: 'crusher', busy: true, moveMul: 0, hd: hd.clone(), phase: 0, acc: 0, sndT: 0, n: 0, update(a, dt) {
+  startAct({ id: 'crusher', busy: true, moveMul: 0, hd: hd.clone(), v: skVar('crusher'), tect: skEvo('tectonic'), phase: 0, acc: 0, sndT: 0, n: 0, update(a, dt) {
     const k = Math.min(1, a.t / CR_CHARGE);
     aura.position.set(pl.pos.x, pl.visY + 1.1, pl.pos.z);
     aura.scale.setScalar(1.5 + k * 3 + Math.sin(a.t * 40) * 0.2);
@@ -195,7 +216,7 @@ SK.crusher = (s, chest, dir, hd) => {
       a.sndT -= dt;
       if (a.sndT <= 0) { a.sndT = 0.055; sSlash(); }
       shake = Math.max(shake, 0.55);
-      if (a.t >= CR_CHARGE + CR_FLURRY) { a.phase = 2; crusherBlast(a.hd); }
+      if (a.t >= CR_CHARGE + CR_FLURRY) { a.phase = 2; crusherBlast(a.hd, a); }
       return true;
     }
     return a.t < CR_CHARGE + CR_FLURRY + 0.45;
@@ -240,6 +261,10 @@ function slamImpact(x, y, z) {
   sSlam();
 }
 SK.leap = (s) => {
+  const v = skVar('leap'), dfall = skEvo('dragonfall') && !!dragon;
+  // 연속 도약 수: 두 번 도약 1, 용성 낙하(드래곤모드 중) 2 — 연쇄로 나간 도약은 남은 수를 이어받음
+  const chainN = extraCast ? (extraCast.chain || 0) : dfall ? 2 : v === 'twin' ? 1 : 0;
+  if (dfall) evoMoment('dragonfall');
   const tg = leapTarget();
   const sx = pl.pos.x, sy = pl.pos.y, sz = pl.pos.z;
   const apex = Math.max(sy, tg.y) + 12;
@@ -286,6 +311,7 @@ SK.leap = (s) => {
       for (let j = 0; j < 2; j++) spawnP(GLOW, pl.pos.x + rnd(0.4), pl.pos.y + 0.8 + rnd(0.4), pl.pos.z + rnd(0.4), -a.dir.x * 6, -a.dir.y * 6, -a.dir.z * 6, 0.3, 0.35, 0.08, [0.55, 0.8, 1]);
       if (k >= 1) {
         slamImpact(a.to.x, a.to.y, a.to.z);
+        leapAfter(a.to, v, chainN, dfall);
         a.phase = 4; a.t4 = a.t; a.scripted = false;
         pl.vel.set(0, 0, 0); pl.onGround = false;
         unstick();
@@ -556,6 +582,111 @@ SK.bloody = (s, chest, dir, hd) => {
 };
 
 // ================= 직업 등록 =================
+// ---------- 판 안 변형 · 진화 (game/cards.js) ----------
+// 폭쇄검: 베기가 닿은 자리가 차례로 터진다
+function bombBurst(pts) {
+  pts.forEach((p, i) => later(0.06 + i * 0.035, () => {
+    explode(p.x, p.y, p.z, 2.4, 1.7, { debris: 40, up: 1.4, speed: 13, self: false, force: 9, dust: 2, src: { x: p.x, z: p.z } });
+    sparkBurst(p.x, p.y + 0.5, p.z, 8, 12);
+    if (i % 4 === 0) { lightPulse(p.x, p.y, p.z, 4, 0xff8a3a); sBoom(2.4, 0.5); }
+  }));
+}
+function bombRing(x, y, z) {
+  const pts = [];
+  for (let j = 0; j < 12; j++) { const an = Math.random() * Math.PI * 2, r = (3 + Math.random() * 5) * SKL; pts.push({ x: x + Math.sin(an) * r, y: y + 0.8, z: z + Math.cos(an) * r }); }
+  bombBurst(pts);
+}
+function bombPath(a, b) {
+  const L = a.distanceTo(b), n = Math.max(2, Math.round(L / 2.2)), pts = [];
+  for (let k = 0; k <= n; k++) { const f = k / n; pts.push({ x: a.x + (b.x - a.x) * f, y: a.y + 1, z: a.z + (b.z - a.z) * f }); }
+  bombBurst(pts);
+}
+// 크래셔 변형 「대지 균열」: 마무리 뒤 앞으로 일직선 균열이 뻗으며 차례로 터진다
+function crusherRift(ox, oy, oz, hd) {
+  for (let i = 0; i < 11; i++) later(0.05 + 0.045 * i, () => {
+    const d = FAN_R * SKL * 0.8 + i * 2.3, x = ox + hd.x * d, z = oz + hd.z * d, y = standY(x, z, oy);
+    explode(x, y + 0.3, z, 2.5, 2.0, { kind: 'hit', up: 2.4, down: 2.4, debris: 36, speed: 12, lift: 1.5, force: 9, self: false, fire: false, dust: 3, src: { x: ox, z: oz } });
+    pillar(x, y - 0.5, z, { r: 0.8, h: 7, dur: 0.3, color: 0xa8d8ff });
+    if (i % 3 === 0) { sSlam(); shake = Math.max(shake, 0.9); }
+  });
+}
+// 크래셔 변형 「여진」: 같은 자리에 점점 커지는 여진
+function crusherQuake(x, oy, z, R) {
+  const y = standY(x, z, oy);
+  shockwave(x, y + 0.4, z, { r1: R * 1.6, dur: 0.4, color: 0x9fcfff });
+  groundWave(x, y, z, R * 1.4, 0.45, 0.9);
+  explode(x, y + 0.3, z, R * 0.42, 1.8, { kind: 'hit', up: 1.6, down: 1.6, debris: 80, speed: 12, lift: 1.6, force: 12, self: false, fire: false, src: { x, z } });
+  for (let j = 0; j < 10; j++) {
+    const an = j / 10 * Math.PI * 2, dx = Math.sin(an), dz = Math.cos(an), r = R * 0.8;
+    explode(x + dx * r, y + 0.3, z + dz * r, 2.2, 1.6, { kind: 'hit', up: 2, down: 1.6, debris: 22, speed: 12, push: { x: dx, z: dz }, force: 9, self: false, fire: false, dust: 2, src: { x, z } });
+  }
+  dustRing(x, y, z, 60, 8, 18, groundCol(x, y, z), 1.5);
+  pushAround(x, y, z, R * 1.5, 18, false);
+  shake = Math.max(shake, 1.2); sSlam();
+}
+// 진화 「지각 변동」: 땅이 길게 쩍 갈라지며 깊이 꺼진다 (땅 깊이 제한을 잠깐 풀어 줌)
+function tectonic(ox, oy, oz, hd) {
+  evoMoment('tectonic');
+  const px = -hd.z, pz = hd.x;
+  const crack = (sx, sz, dx, dz, L0, L1, w0, delay) => {
+    for (let d = L0, i = 0; d <= L1; d += 2, i++) later(delay + Math.abs(d) * 0.022, () => {
+      const wob = Math.sin(d * 0.7) * 0.7, x = sx + dx * d - dz * wob, z = sz + dz * d + dx * wob, y = standY(x, z, oy);
+      digDeep = 9;
+      explode(x, y + 0.5, z, w0, 2.6, { kind: 'hit', up: 2.2, down: 3.2, debris: 9, speed: 10, lift: 1.4, force: 6, self: false, fire: false, dust: 2, src: { x, z } });
+      digDeep = 0;
+      if (i % 2 === 0) pillar(x, y - 6, z, { r: 0.9, h: 13, dur: 0.45, color: 0xffa060 });
+      if (i % 5 === 0) { shake = Math.max(shake, 1.8); sSlam(); }
+    });
+  };
+  crack(ox, oz, hd.x, hd.z, -10, 34, 2.5, 0.12);
+  // 곁가지 균열
+  for (let b = 0; b < 3; b++) {
+    const d = 5 + b * 10, sg = b % 2 ? 1 : -1, an = 0.9 * sg, c = Math.cos(an), sn = Math.sin(an);
+    crack(ox + hd.x * d, oz + hd.z * d, hd.x * c + hd.z * sn, -hd.x * sn + hd.z * c, 2, 8, 1.7, 0.3 + d * 0.022);
+  }
+  later(0.12, () => { screenFlash(0.35, '#ffcf8a'); impactFrame(0.06, '#ffe2b8'); lightPulse(ox, oy, oz, 9, 0xffa060); groundWave(ox, oy, oz, 22, 0.7, 1.2); });
+}
+// 유성돌격 뒤: 충격파 고리 · 연속 도약 · 용성 낙하
+function leapRing(p, r, n) {
+  shockwave(p.x, p.y + 0.4, p.z, { r1: (r + 3) * 1, dur: 0.32, color: 0x9fcfff });
+  for (let j = 0; j < n; j++) {
+    const an = j / n * Math.PI * 2, dx = Math.sin(an), dz = Math.cos(an), x = p.x + dx * r * SKL, z = p.z + dz * r * SKL, y = standY(x, z, p.y);
+    explode(x, y + 0.3, z, 2.3, 1.8, { kind: 'hit', up: 2, down: 1.6, debris: 22, speed: 12, push: { x: dx, z: dz }, force: 9, self: false, fire: false, dust: 2, src: p });
+  }
+  sSlam(); shake = Math.max(shake, 1);
+}
+function leapAfter(p, v, chainN, dfall) {
+  if (v === 'ring') { later(0.2, () => leapRing(p, 7, 14)); later(0.42, () => leapRing(p, 11, 20)); }
+  if (dfall) {
+    shockwave(p.x, p.y + 0.4, p.z, { r1: 14, dur: 0.4, color: DG });
+    pillar(p.x, p.y - 0.5, p.z, { r: 2.6, h: 18, dur: 0.5, color: DG_LT });
+    for (let j = 0; j < 6; j++) { const an = j / 6 * Math.PI * 2; crackle(new V3(p.x, p.y + 0.5, p.z), new V3(p.x + Math.sin(an) * 9, p.y + 0.3, p.z + Math.cos(an) * 9), { color: DG }); }
+  }
+  if (chainN > 0) BT.extraQ.push({ id: 'leap', t: 0.05, chain: chainN - 1, aimFn: () => {
+    const e = nearestEnemy(pl.pos, 24);
+    return e ? e.pos : new V3(pl.pos.x + Math.sin(pl.yaw) * 12, pl.pos.y, pl.pos.z + Math.cos(pl.yaw) * 12);
+  } });
+}
+defineVariants('mega', [
+  { k: 'whirl', name: '대회전', desc: '돌진하지 않고 제자리에서 크게 두 바퀴 돌며 벱니다 (범위 +40%)' },
+  { k: 'chain', name: '연쇄 돌진', desc: '베고 나면 가까운 적에게 두 번 더 돌진해요' },
+]);
+defineVariants('wind', [
+  { k: 'storm', name: '폭풍 연사', desc: '검기 다섯 장이 부채꼴로 퍼져 나가요' },
+  { k: 'giant', name: '거대 검기', desc: '한 장이 거대해져요. 느리지만 더 넓게, 세게, 멀리' },
+]);
+defineVariants('crusher', [
+  { k: 'rift', name: '대지 균열', desc: '마무리 뒤 앞으로 일직선 균열이 뻗으며 차례로 터져요' },
+  { k: 'quake', name: '여진', desc: '마무리 뒤 같은 자리에 여진이 두 번, 점점 크게 터져요' },
+]);
+defineVariants('leap', [
+  { k: 'ring', name: '충격파 고리', desc: '착지 뒤 충격파 고리가 두 번 퍼지며 주변을 부숴요' },
+  { k: 'twin', name: '두 번 도약', desc: '착지하면 곧바로 한 번 더 뛰어올라 가까운 적에게 내리꽂혀요' },
+]);
+defineEvo({ k: 'bombblade', skill: 'mega', name: '폭쇄검', needPas: 'boom', needText: '처치 시 폭발', desc: '베기가 닿은 자리가 줄줄이 연쇄 폭발해요' });
+defineEvo({ k: 'tectonic', skill: 'crusher', name: '지각 변동', needPas: 'hp', needText: '최대 체력', desc: '마무리와 함께 땅이 길게 쩍 갈라지며 깊이 꺼져요' });
+defineEvo({ k: 'dragonfall', skill: 'leap', name: '용성 낙하', needSkill: 'dragon', needText: '드래곤모드 해금', desc: '드래곤모드 중 유성돌격이 적을 찾아 연속 3번 내리꽂혀요' });
+
 defineClass('warrior', {
   name: '전사',
   desc: '하늘로 솟구쳐 땅을 내리찍는 근접 파괴자',
@@ -564,7 +695,7 @@ defineClass('warrior', {
   look: { shirt: 0xb8342a, pants: 0x3a3f4a, boots: 0x4a3426, belt: 0x6b4a2a },
   skills: [
     { id: 'mega', lv: 1, name: '메가블레이드', tip: '메가블레이드 — 커서 쪽으로 순식간에 돌진해 지나간 자리와 주변을 벱니다', cd: 0.9, aim: 'leap', R: 4.2, range: 11 },
-    { id: 'wind', lv: 5, name: '윈드 블레이드', tip: '윈드 블레이드 — 바람을 일으켜 앞을 가르는 검기를 날립니다', cd: 0.45, aim: 'none' },
+    { id: 'wind', lv: 5, proj: true, name: '윈드 블레이드', tip: '윈드 블레이드 — 바람을 일으켜 앞을 가르는 검기를 날립니다', cd: 0.45, aim: 'none' },
     { id: 'crusher', lv: 3, name: '크래셔', tip: '크래셔 — 기를 모았다가 앞쪽 부채꼴에 검기를 난무시킵니다', cd: 3.0, aim: 'none' },
     { id: 'leap', lv: 10, name: '유성돌격', tip: '유성돌격 — 하늘로 솟구쳤다가 유성처럼 내리꽂힙니다', cd: 1.5, aim: 'leap', R: 5.4 },
     { id: 'dragon', lv: 15, name: '드래곤모드', tip: '드래곤모드 — 7초간 빨라지고 주변을 기로 끊임없이 공격합니다', cd: 12, aim: 'none', lock: 0.6 },

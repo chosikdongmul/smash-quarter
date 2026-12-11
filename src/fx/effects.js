@@ -59,11 +59,28 @@ const fxPlane = new THREE.PlaneGeometry(1, 1);
 const fxBox = new THREE.BoxGeometry(1, 1, 1);
 const fxCyl = new THREE.CylinderGeometry(1, 1, 1, 48, 1, true);
 const fxCone = new THREE.CylinderGeometry(1, 0.22, 1, 40, 1, true);
-function addFx(o) { o.t = 0; FX.push(o); return o; }
-function updateFx(dt) {
+// 처음 보이는 재질은 그 순간 셰이더를 만드느라 한 프레임 멈칫한다 → 시작할 때 자주 쓰는 이펙트를 땅 밑에 한 번씩 만들어 미리 컴파일
+function warmShaders() {
+  const y = -60, P = new V3(0, y, 0), d = new V3(1, 0, 0);
+  const tries = [
+    () => slashFx(0, y, 0, 0, {}), () => slashFx(0, y, 0, 0, { geo: bladeGeo }), () => shockwave(0, y, 0, {}), () => shockwave(0, y, 0, { dir: d }),
+    () => vaporCone(P, d, {}), () => speedLine(0, y, 0, d, 2, {}), () => windWall(0, y, 0, {}), () => pillar(0, y, 0, {}),
+    () => bolt(P, new V3(2, y, 0), {}), () => swordTrail(0, y, 0, 2, 0, 1, {}), () => flashSphere(0, y, 0, 1), () => sparkBurst(0, y, 0, 2, 1),
+  ];
+  const kids = new Set(scene.children), nFx = FX.length, nFl = flashes.length;
+  for (const f of tries) { try { f(); } catch (e) {} }
+  try { renderer.compile(scene, camera); } catch (e) {}
+  // 재질을 버리면 셰이더도 같이 지워지므로, 미리 만든 이펙트는 숨겨서 계속 들고 있는다 (그리지는 않음)
+  FX.splice(nFx); flashes.splice(nFl);
+  for (const o of scene.children) if (!kids.has(o)) o.visible = false;
+}
+function addFx(o) { o.t = 0; o.cm = CM; FX.push(o); return o; }
+function updateFx(dt) { updateFx0(dt); useCM(CM0); }
+function updateFx0(dt) {
   for (let i = FX.length - 1; i >= 0; i--) {
     const f = FX[i];
     f.t += dt;
+    useCM(f.cm);
     if (f.update(f, dt) === false) {
       const j = FX.indexOf(f);
       if (j >= 0) FX.splice(j, 1);

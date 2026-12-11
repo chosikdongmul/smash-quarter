@@ -3,35 +3,82 @@
 
 // ================= 발사체 =================
 const projs = [];
+// ---- 투사체 강화 (game/cards.js의 CM): 추가 발사(shots) · 관통(pierce) · 분열(split) ----
+// 기술이 projs.push로 발사체를 넣는 순간의 강화 수치를 붙이고, 추가 발사면 옆으로 벌려 복사본을 더 넣는다
+let projUpdating = false;   // 발사체가 터지며 만드는 것(집속탄 등)에는 추가 발사를 붙이지 않음
+const _push = Array.prototype.push;
+projs.push = function (...ps) {
+  for (const p of ps) {
+    p.cm = CM;
+    if (p.pierce === undefined) p.pierce = CM.pierce;
+    if (p.split === undefined) p.split = CM.split;
+    _push.call(this, p);
+    if (CM.shots > 0 && !projUpdating && !p.child && !p.warn)
+      for (let k = 1; k <= CM.shots; k++) _push.call(this, cloneProj(p, Math.ceil(k / 2) * 0.17 * (k % 2 ? 1 : -1)));
+  }
+  return this.length;
+};
+// 발사체 복사 (ang: 수평으로 돌릴 각도)
+function cloneProj(p, ang) {
+  const q = Object.assign({}, p);
+  q.mesh = p.mesh.clone();
+  if (p.type === 'grenade' || p.type === 'wind') q.mesh.material = p.mesh.material.clone();
+  q.mesh.rotation.y += ang;
+  scene.add(q.mesh);
+  q.pos = p.pos.clone(); q.t = 0; q.warn = null;
+  const c = Math.cos(ang), s = Math.sin(ang);
+  if (p.dir) q.dir = new V3(p.dir.x * c + p.dir.z * s, p.dir.y, -p.dir.x * s + p.dir.z * c);
+  if (p.vel) q.vel = new V3(p.vel.x * c + p.vel.z * s, p.vel.y, -p.vel.x * s + p.vel.z * c);
+  return q;
+}
+// 분열: 터진 자리에서 작은 조각 n개가 사방으로 튀어 나가 한 번 더 터진다
+function splitProj(p) {
+  const n = p.split, a0 = Math.random() * Math.PI * 2;
+  for (let k = 0; k < n; k++) {
+    const a = a0 + k / n * Math.PI * 2, q = cloneProj(p, 0);
+    Object.assign(q, { child: true, split: 0, pierce: 0, lock: null, ult: null, onBoom: null, life: 0.4, speed: (p.speed || 30) * 0.55,
+      R: (p.R || 3) * 0.55, power: (p.power || 1) * 0.6, debris: (p.debris || 60) >> 2 });
+    q.dir = new V3(Math.sin(a), 0.3, Math.cos(a)).normalize();
+    q.pos.addScaledVector(q.dir, 0.8); q.pos.y += 0.5;
+    q.mesh.scale.multiplyScalar(0.6);
+    _push.call(projs, q);
+  }
+}
 const grenadeGeo = new THREE.BoxGeometry(0.32, 0.36, 0.32), grenadeMat = new THREE.MeshLambertMaterial({ color: 0x3f6b2e, emissive: 0x000000 });
-function updateProjectiles(dt) {
+function updateProjectiles(dt) { projUpdating = true; updateProjectiles0(dt); projUpdating = false; useCM(CM0); }
+function updateProjectiles0(dt) {
   for (let i = projs.length - 1; i >= 0; i--) {
     const p = projs[i];
     p.t += dt;
+    useCM(p.cm);
+    if (p.skipT > 0) p.skipT -= dt;
     let boom = false;
     if (p.type === 'wind') {
       // 꿰뚫고 나아가며 길을 가르는 검기
       const step = p.speed * dt, q = p.pos;
       q.addScaledVector(p.dir, step);
       p.acc += step;
-      while (p.acc >= 1.1) {
-        p.acc -= 1.1;
+      // 가볍게: 1.4칸마다 한 번 (블록이 부서지는 반경이 커서 이어짐). X자의 두 번째 검기(ghost)는 블록은 안 깎고 피해만
+      while (p.acc >= 1.4) {
+        p.acc -= 1.4;
         const bx = q.x - p.dir.x * p.acc, bz = q.z - p.dir.z * p.acc;
-        explode(bx, q.y - 0.3, bz, 1.9, 1.5, { kind: 'hit', up: 2.8, down: 1.5, debris: 14, speed: 9, push: { x: p.dir.x, z: p.dir.z }, force: 5, self: false, dust: 2, src: { x: bx - p.dir.x, z: bz - p.dir.z } });
-        speedLine(bx + rnd(0.6), q.y + rnd(0.5), bz + rnd(0.6), p.dir, 2.5, { dur: 0.2, color: 0xd8f4ff, opacity: 0.7 });
+        p.stepN = (p.stepN || 0) + 1;
+        if (p.ghost) { damageArea(bx, q.y - 0.3, bz, 1.9 * SKL, 1.5, { x: bx - p.dir.x, z: bz - p.dir.z }); continue; }
+        explode(bx, q.y - 0.3, bz, 1.9 * (p.big || 1), 1.5 * Math.sqrt(p.big || 1), { kind: 'hit', up: 2.8, down: 1.5, debris: 14, speed: 9, push: { x: p.dir.x, z: p.dir.z }, force: 5, self: false, dust: 2, src: { x: bx - p.dir.x, z: bz - p.dir.z } });
+        if (p.stepN % 2) speedLine(bx + rnd(0.6), q.y + rnd(0.5), bz + rnd(0.6), p.dir, 2.5, { dur: 0.2, color: 0xd8f4ff, opacity: 0.7 });
       }
       const k = p.t / p.life;
-      p.mesh.scale.setScalar(1.3 + k * 0.9);
+      p.mesh.scale.setScalar((1.3 + k * 0.9) * (p.big || 1));
       // 잔상
       p.trail -= dt;
       if (p.trail <= 0) {
-        p.trail = 0.04;
-        slashFx(q.x - p.dir.x * 0.6, q.y, q.z - p.dir.z * 0.6, p.mesh.rotation.y, { geo: bladeGeo, tilt: p.tilt, scale: 1.3 + k * 0.9, color: 0x7fc8ff, dur: 0.16, spin: 0, grow: -0.2 });
+        p.trail = 0.07;   // 잔상은 듬성듬성 (크고 겹치는 반투명 면이 많으면 그래픽 부담)
+        slashFx(q.x - p.dir.x * 0.6, q.y, q.z - p.dir.z * 0.6, p.mesh.rotation.y, { geo: bladeGeo, tilt: p.tilt, scale: (1.3 + k * 0.9) * (p.big || 1), color: 0x7fc8ff, dur: 0.14, spin: 0, grow: -0.2 });
         const sx = p.dir.z, sz = -p.dir.x, gy = q.y - 1;
         spawnP(DUST, q.x + sx * 1.2, gy, q.z + sz * 1.2, sx * 6, 2, sz * 6, 0.5, 0.3, 0.8, groundCol(q.x, gy, q.z));
         spawnP(DUST, q.x - sx * 1.2, gy, q.z - sz * 1.2, -sx * 6, 2, -sz * 6, 0.5, 0.3, 0.8, groundCol(q.x, gy, q.z));
       }
-      if (Math.random() < 0.7) spawnP(GLOW, q.x + rnd(1.5), q.y + rnd(0.4), q.z + rnd(1.5), p.dir.x * 6, 0.5, p.dir.z * 6, 0.3, 0.18, 0.04, [0.8, 0.95, 1]);
+      if (Math.random() < 0.35) spawnP(GLOW, q.x + rnd(1.5), q.y + rnd(0.4), q.z + rnd(1.5), p.dir.x * 6, 0.5, p.dir.z * 6, 0.3, 0.18, 0.04, [0.8, 0.95, 1]);
       p.mesh.material.opacity = k < 0.75 ? 1 : (1 - k) / 0.25;
       if (p.t > p.life) {
         boom = true;
@@ -78,7 +125,11 @@ function updateProjectiles(dt) {
           continue;
         }
         if (id || p.pos.y < 0.5) { boom = true; break; }
-        if (combatants.size && unitAt(p.pos.x, p.pos.y, p.pos.z)) { boom = true; break; }
+        if (combatants.size && !(p.skipT > 0) && unitAt(p.pos.x, p.pos.y, p.pos.z)) {
+          // 관통: 맞은 자리에서 터지고 그대로 계속 날아간다
+          if (p.pierce > 0) { p.pierce--; p.skipT = 0.12; explode(p.pos.x, p.pos.y, p.pos.z, (p.R || 3) * 0.8, p.power, { debris: (p.debris || 60) >> 1, up: p.up ?? 1.5, ...(p.exo || {}) }); continue; }
+          boom = true; break;
+        }
       }
       const q = p.pos, d = p.dir;
       if (p.type === 'rocket') {
@@ -103,6 +154,7 @@ function updateProjectiles(dt) {
         explode(q.x, q.y, q.z, p.R, p.power, { debris: p.debris, up: p.up ?? 1.5, ...(p.exo || {}) });
         if (p.ult) ultImpact(q.x, q.y, q.z, p.R, p.ult, p.lvl ?? 1);
         if (p.onBoom) p.onBoom(q, p);
+        if (p.split > 0 && !p.child) splitProj(p);
         if (p.type === 'meteor') { hitstop = 0.06; zoomPunch = Math.max(zoomPunch, 0.1); }
         boom = true;
       }

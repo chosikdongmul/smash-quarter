@@ -7,10 +7,12 @@ let basicCd = 0, comboN = 0, comboT = 0;
 function useBasic() {
   const r = aimDirs();
   if (!r) return;
+  useCM(basicMods());
   basicCd = BASIC[cls](r.hd, r.dir);
+  useCM(CM0);
 }
-const NO_COOLDOWN = true;
-function useSkill(i) {
+// extra: 추가 시전 강화로 한 번 더 쓰는 것 (쿨타임·예약 없음)
+function useSkill(i, extra) {
   const s = skills[i];
   if (!skillOpen(cls, s)) return;
   const chest = new V3(pl.pos.x, pl.pos.y + 1.15, pl.pos.z);
@@ -23,8 +25,11 @@ function useSkill(i) {
   pl.yaw = Math.atan2(hd.x, hd.z);
   pg.rotation.y = lerpAngle(pg.rotation.y, pl.yaw, 0.6);
   pg.updateMatrixWorld(true);
-  // 쿨타임 없음 (테스트용): 누르고 있으면 0.25초마다 다시 쓴다. 원래대로 하려면 NO_COOLDOWN = false
-  cds[i] = NO_COOLDOWN ? Math.min(s.cd, 0.25) : s.cd;
+  // 샌드박스는 쿨타임 없음 (누르고 있으면 0.25초마다). 웨이브는 기술의 cd × 쿨타임 감소 강화
+  if (!extra) cds[i] = gameMode === 'sandbox' ? Math.min(s.cd, 0.25) : s.cd * skillCdMul(s.id);
   if (!s.move) { pl.vel.x = 0; pl.vel.z = 0; castLock = Math.max(castLock, s.lock ?? 0.3); }
+  useCM(skillMods(s.id));
   SK[s.id](s, chest, dir, hd);
+  useCM(CM0);
+  if (!extra) queueExtra(i);
 }

@@ -105,7 +105,7 @@ function updateAimMarker() {
     ring.visible = true;
     ring.position.copy(groundPoint(aim.p, aim.n)); ring.position.y += 0.06;
     ring.quaternion.setFromUnitVectors(Z_AXIS, Y_AXIS);
-    ring.scale.setScalar(s.R * SKL);
+    ring.scale.setScalar(s.R * SKL0 * skillMods(s.id).area);
   } else if (s.aim === 'draw') {
     ring.visible = true;
     ring.position.copy(groundPoint(aim.p, aim.n)); ring.position.y += 0.06;
