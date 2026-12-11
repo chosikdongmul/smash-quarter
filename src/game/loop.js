@@ -57,6 +57,7 @@ function frame(now) {
   updateScreenFx(realDt);
   updateAimMarker();
   updateCooldownUI();
+  metaTick(dt);
   for (const k of dirty) { const c = chunks.get(k); if (c && c.data && c.meshed && neighborsReady(c)) buildChunkMesh(c); }
   dirty.clear();
   renderer.render(scene, camera);

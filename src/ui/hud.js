@@ -22,12 +22,16 @@ function toast(msg) {
   toastEl.textContent = msg; toastEl.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
 }
-function selectTool(i) {
+function selectTool(i, quiet) {
+  const s = skills[i];
+  if (!s) return;
+  if (!skillOpen(cls, s)) { toast(`${s.name} — 캐릭터 Lv${s.lv}에 열려요 (지금 ${CLASSES[cls].name} Lv${clsMeta(cls).lv})`); return; }
   tool = i; satClear(); bzStop(); setGun(GUN_OF[skills[i].id] || 'rifle');
   hotbar.querySelectorAll('.slot').forEach((b, k) => b.classList.toggle('on', k === i));
-  toast(skills[i].tip + ' (우클릭)');
+  if (!quiet) toast(skills[i].tip + ' (우클릭)');
 }
 function setClass(c) {
+  if (run.on && c !== cls) { settleRun('직업을 바꿔서 판이 끝났어요'); runStart(); }
   cls = c; skills = CLASSES[c].skills;
   cds = skills.map(() => 0); slotCd = skills.map(() => -1);
   hotbar.innerHTML = skills.map((t, i) =>
@@ -36,9 +40,11 @@ function setClass(c) {
   if (act) endAct();
   endDragon(); satClear(); bzStop(); ultDimSet(0);
   buildRig(c);
-  document.getElementById('clsname').textContent = CLASSES[c].name;
+  shownLv = ''; updateLvUI();
   tool = 0; setGun('rifle');
   hotbar.querySelectorAll('.slot').forEach((b, k) => b.classList.toggle('on', k === 0));
+  applySkillLocks();
+  if (run.on) run.cls = c;
 }
 function updateCooldownUI() {
   for (let i = 0; i < cdEls.length; i++) {
@@ -49,6 +55,7 @@ function updateCooldownUI() {
 const startEl = document.getElementById('start');
 function openPicker() {
   pickerOpen = true; firing = false;
+  renderPicker();
   startEl.classList.remove('hide');
   const b = startEl.querySelector(`.cls.${cls}`); if (b) b.focus();
 }
@@ -62,6 +69,7 @@ startEl.addEventListener('click', e => {
   const b = e.target.closest('.cls');
   if (!b) return;
   initAudio();
+  if (!classOpen(b.dataset.c)) { if (tryUnlockClass(b.dataset.c)) renderPicker(); return; }
   setClass(b.dataset.c);
   started = true;
   closePicker();

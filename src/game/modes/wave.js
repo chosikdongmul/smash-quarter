@@ -15,11 +15,12 @@ function markMode(m) { pendingMode = m; for (const b of modeBtns) b.classList.to
 for (const b of modeBtns) b.addEventListener('click', () => markMode(b.dataset.m));
 // 직업 버튼을 누르면(hud.js가 게임을 시작한 뒤) 고른 모드를 적용
 document.getElementById('start').addEventListener('click', e => {
-  if (!e.target.closest('.cls')) return;
+  if (!e.target.closest('.cls') || pickerOpen) return;   // 잠긴 직업을 눌렀을 때는 시작하지 않음
   if (pendingMode !== gameMode) setMode(pendingMode);
 });
 
 function setMode(m) {
+  settleRun('판을 그만뒀어요');
   gameMode = m;
   clearEnemies();
   if (m === 'wave') {
@@ -36,15 +37,18 @@ function startWaves() {
   clearEnemies();
   resetHealth();
   wave.n = 0; wave.toSpawn = 0; wave.rest = 3; wave.dir = Math.random() * Math.PI * 2;
+  runStart();
 }
 
 // 새 월드(R)나 재시작 때 reset.js의 newWorld가 부른다
 function resetMode() {
+  settleRun('새 월드로 가서 판이 끝났어요');
   clearEnemies();
   if (gameMode === 'wave') startWaves();
 }
 // 쓰러진 뒤 (health.js)
 function modeRestart() {
+  settleRun(`웨이브 ${wave.n}에서 쓰러졌어요`);
   toast(`웨이브 ${wave.n}에서 쓰러졌어요 · 최고 ${wave.best}웨이브 — 다시 시작!`);
   newWorld(worldSeed);
 }
@@ -88,6 +92,7 @@ function updateWave(dt) {
     }
     if (!wave.toSpawn && !enemies.length) {
       wave.best = Math.max(wave.best, wave.n);
+      runWave(wave.n);
       wave.rest = WAVE_REST;
       healPlayer(30);
       toast(`웨이브 ${wave.n} 돌파! 체력 +30 · 잠깐 쉬어요`);

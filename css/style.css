@@ -97,3 +97,72 @@ body.tps #game{cursor:none}
 .view:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
 /* 화면 밖 적 방향 화살표 */
 #edgemarks i{position:fixed;left:0;top:0;width:0;height:0;margin:-11px 0 0 -9px;border:solid transparent;border-width:0 9px 20px;border-bottom-color:#ff4a4a;filter:drop-shadow(0 0 3px rgba(0,0,0,.7));pointer-events:none;z-index:5;transform-origin:9px 11px}
+
+/* 모바일 조작 */
+#touch{display:none;position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body.touch #touch{display:block}
+body.touch #help,body.touch #crosshair{display:none!important}
+body.touch,body.touch #game{touch-action:none;overscroll-behavior:none}
+#touch .zl{position:absolute;left:0;top:80px;bottom:0;width:55%}
+#touch .stick{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.4);display:none;pointer-events:none}
+#touch .knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.6);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#touch .tb{position:absolute;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(18,26,46,.55);color:#fff;font:700 13px "Noto Sans KR",sans-serif;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;-webkit-tap-highlight-color:transparent}
+#touch .tb:active,#touch .tb.on{background:rgba(255,122,47,.6);border-color:#ffd27a}
+#touch .pad{right:16px;bottom:16px;width:92px;height:92px;font-size:10.5px;background:rgba(120,70,255,.45)}
+#touch .pad svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2}
+#touch .atk{right:120px;bottom:20px;width:66px;height:66px}
+#touch .dash{right:128px;bottom:98px;width:52px;height:52px}
+#touch .jump{right:32px;bottom:120px;width:60px;height:60px}
+#touch .rotl,#touch .rotr{top:12px;width:42px;height:42px;font-size:19px}
+#touch .rotl{right:62px}
+#touch .rotr{right:12px}
+/* 터치일 때 화면 정리: 윗줄은 왼쪽에 작게, 기술 칸은 아래 가운데에 작게 */
+body.touch #top{right:120px;top:8px;left:8px;gap:6px}
+body.touch #top .panel{padding:4px 10px}
+body.touch #top .num{font-size:15px}
+body.touch #top .lbl{font-size:9.5px}
+body.touch #top .brand-panel,body.touch #newmap{display:none}
+body.touch #top button.panel{min-height:34px}
+body.touch #hotbar{bottom:8px;gap:3px;padding:4px;left:calc(50% - 60px)}
+body.touch .slot{width:44px;height:50px;font-size:0}
+body.touch .slot svg{width:22px;height:22px}
+body.touch .slot.ult,body.touch .slot.awk{width:50px}
+body.touch #hpbar{bottom:66px;left:calc(50% - 60px);width:min(300px,48vw)}
+body.touch .slot kbd{display:none}
+@media (max-width:760px){.slot.awk{width:66px}}
+/* 세로 화면 터치: 기술 칸은 왼쪽 세로 줄, 체력바는 왼쪽 아래 */
+@media (orientation:portrait){
+body.touch #hotbar{left:8px;top:100px;bottom:auto;transform:none;flex-direction:column}
+body.touch #hpbar{left:8px;bottom:16px;transform:none;width:calc(100vw - 210px)}
+}
+/* 영구 성장: 레벨·잠금·결과 창 (game/meta.js) */
+.cls .lv{position:relative;display:block;font-weight:700;font-size:13px;background:rgba(0,0,0,.25);border-radius:8px;padding:3px 8px;overflow:hidden}
+.cls .lv i{position:absolute;left:0;bottom:0;height:3px;background:#ffd27a}
+.cls .sk s{text-decoration:none;opacity:.5}
+.cls .sk small{font-size:10.5px;background:rgba(0,0,0,.35);border-radius:5px;padding:0 4px}
+.cls.locked{filter:grayscale(.75) brightness(.8)}
+.cls.locked svg{opacity:.5}
+.cls .lockreq{font-weight:700;font-size:13px;background:rgba(0,0,0,.4);border-radius:8px;padding:3px 8px}
+.cls .lockreq::before{content:"🔒 "}
+#goldline{margin:0 0 10px;font-weight:700;color:#6b4a1e}
+#goldline b{color:#c96a00;font-size:18px}
+#goldline em{font-style:normal;font-weight:400;color:#5b6aa8;font-size:13px}
+.slot.locked{opacity:.4}
+.slot.locked svg{filter:grayscale(1)}
+.slot .lk{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 11px "Noto Sans KR",sans-serif;color:#ffd27a}
+body.touch .slot .lk{font-size:9px}
+#result{position:fixed;left:50%;top:18%;transform:translate(-50%,-10px);min-width:300px;max-width:92vw;padding:16px 22px;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:20;display:flex;flex-direction:column;gap:8px}
+#result.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}
+#result h2{margin:0;font:400 24px "Black Han Sans",sans-serif}
+#result .stats,#result .gain{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:14px}
+#result .gain{font-size:16px;color:#ffe3a8}
+#result .gain b{color:#ffd27a}
+#result .xpbar{position:relative;height:22px;border-radius:8px;background:rgba(0,0,0,.35);overflow:hidden;font-size:12.5px;line-height:22px}
+#result .xpbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#ff9a3c,#ffd27a)}
+#result .xpbar span{position:relative}
+#result .up{color:#ffd27a;font-size:17px}
+#result .new{color:#bfe8ff;font-size:14px}
+#clsbtn{position:relative;overflow:hidden}
+#clsname small{font:700 13px "Noto Sans KR",sans-serif;color:#ffd27a;margin-left:2px}
+#clsxp{position:absolute;left:0;bottom:0;height:4px;background:linear-gradient(90deg,#ff9a3c,#ffd27a);transition:width .25s}
+#result .gain small{font-size:12px;opacity:.75;font-weight:400}

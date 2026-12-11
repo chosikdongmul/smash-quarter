@@ -615,3 +615,79 @@ SK.shadow = (s) => {
     return a.t < a.dur;
   }, pose(Q) { Q.arx = -0.6; Q.alx = -0.6; Q.by = -0.2; }, end() { if (plVanish) { cleanup(); ultDimSet(0); } } });
 };
+
+// ================= 직업 등록 =================
+defineClass('rogue', {
+  name: '도적',
+  desc: '순간이동과 표창, 그림자로 몰아치는 암살자',
+  icon: '<path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="currentColor" stroke="none"/>',
+  color: ['#3d3560', '#221d3a'],
+  order: 1,
+  unlock: { cls: 'warrior', lv: 10, gold: 3000 },   // 열기 조건 (meta.js)
+  look: { shirt: 0x2f2b3d, pants: 0x23212d, boots: 0x16141c, belt: 0x6a4630 },
+  skills: [
+    { id: 'shuriken', lv: 1, name: '표창', tip: '표창 날리기 — 표창 세 개를 슈슈슉 던집니다', cd: 0.35, aim: 'box', lock: 0.15 },
+    { id: 'issen', lv: 5, name: '일섬', tip: '일섬 — 커서 쪽으로 최대 거리를 순식간에 돌진, 뒤따라온 거대한 칼날 검기가 길을 통째로 가릅니다', cd: 1.1, aim: 'none', range: 17, lock: 0.1 },
+    { id: 'assassin', lv: 10, name: '암살격', tip: '암살격 — 하늘 높이 순간이동한 뒤 핏빛에 휘감겨 내리꽂힙니다. 내려오는 동안 커서 쪽으로 방향을 틀 수 있습니다', cd: 2.4, aim: 'leap', R: 9, range: 26, lock: 0.1 },
+    { id: 'finalhit', lv: 15, name: '파이널 히트', tip: '파이널 히트 — 커서 쪽으로 다섯 번 순간이동, 이동할 때마다 한 박자 뒤 베이고 마지막에 지나온 길이 전부 터집니다', cd: 4.5, aim: 'none', lock: 0.1 },
+    { id: 'tag', lv: 3, name: '기폭찰', tip: '기폭찰 — 부적을 흩뿌려 붙입니다. 적에게 붙으면 따라다니다 연달아 터집니다', cd: 2.4, aim: 'ring', R: 4.5 },
+    { id: 'shadow', lv: 20, name: '그림자 군단', tip: '진필살기 그림자 군단 — 모습을 감추고 그림자 군단을 불러 범위 안을 쉴 새 없이 휘저어 몰살합니다', cd: 15, aim: 'ring', R: 12, lock: 0.3, ult: true },
+    { id: 'heavenfall', lv: 25, name: '천붕', tip: '각성기 천붕 — 한 줄기 빛만 남기고 커서 쪽 끝까지 베고 지나간 뒤, 칼을 거두는 순간 그 선을 따라 땅이 갈라져 무너집니다', cd: 30, aim: 'none', lock: 0.5, awk: true }
+  ],
+  // 기본 공격 (좌클릭). 다음 공격까지 기다릴 시간(초)을 돌려준다
+  basic: (hd) => {
+    comboN = comboT > 0 ? (comboN + 1) % 3 : 0;
+    const n = comboN, heavy = n === 2, flip = n === 1;
+    sWhoosh(heavy ? 0.7 : 0.45);
+    startAct({ id: 'basic', dur: heavy ? 0.26 : 0.16, busy: true, moveMul: 0.6, flip: !flip, hd: hd.clone(), update(a) {
+      if (!a.hit && a.t > (heavy ? 0.08 : 0.04)) {
+        a.hit = true;
+        const ox = pl.pos.x, oy = pl.pos.y, oz = pl.pos.z, yaw = Math.atan2(a.hd.x, a.hd.z);
+        sSlash();
+        if (heavy) {
+          for (const sg of [1, -1]) swordTrail(ox, oy + 1.1, oz, 2.6, yaw, Math.PI * 2 * sg, { tilt: sg * 0.2, minY: oy + 0.4, w: 0.2, color: sg > 0 ? 0x9a7bff : 0xd9ccff, dur: 0.22, draw: 0.06 });
+          damageArc(ox, oy + 1.1, oz, 2.6, yaw, Math.PI * 2, 1.4, { gap: 0 });
+          carveArc(ox, oy + 1.1, oz, 2.6, yaw, Math.PI * 2, 1.6, { hh: 1.1, debris: 14 });
+          sparkBurst(ox, oy + 1, oz, 8, 10, [0.85, 0.75, 1]);
+          hitstop = 0.03; shake = Math.max(shake, 0.35);
+        } else {
+          const sp = a.flip ? -1.9 : 1.9;
+          swordTrail(ox, oy + 1.15, oz, 2.3, yaw, sp, { tilt: a.flip ? -0.3 : 0.3, minY: oy + 0.4, w: 0.14, color: 0xd9ccff, dur: 0.16, draw: 0.04 });
+          damageArc(ox, oy + 1.15, oz, 2.3, yaw, sp, 0.9, { gap: 0 });
+          carveArc(ox, oy + 1.15, oz, 2.3, yaw, sp, 1.4, { hh: 1.0, debris: 8 });
+          shake = Math.max(shake, 0.15);
+        }
+      }
+      return a.t < a.dur;
+    }, pose: slashPose });
+    comboT = 0.6;
+    return heavy ? 0.24 : 0.13;
+  },
+  // 몸에 붙는 장비·무기. 망토(cape)·빛(glow)·총(guns)이 있으면 돌려준다
+  gear({ root, hips, torsoG, headG, armL, armR, legL, legR, hand, tip, L }) {
+    let cape = null, glow = null, guns = null;
+    const HOOD = 0x3a3450, SCARF = 0x9a2436;
+    part(headG, 0.54, 0.28, 0.54, HOOD, 0, 0.38, -0.01);                          // 두건
+    for (const sx of [-0.26, 0.26]) part(headG, 0.06, 0.34, 0.5, HOOD, sx, 0.18, -0.03);
+    part(headG, 0.5, 0.36, 0.08, HOOD, 0, 0.2, -0.25);
+    part(headG, 0.5, 0.17, 0.04, SCARF, 0, 0.07, 0.24);                           // 복면
+    part(torsoG, 0.66, 0.14, 0.42, SCARF, 0, 0.6, 0);                             // 목도리
+    part(torsoG, 0.1, 0.5, 0.44, 0x4a3a2a, 0.2, 0.32, 0).rotation.x = 0;
+    cape = grp(torsoG, 0.14, 0.6, -0.22);                                          // 목도리 자락 (망토처럼 펄럭)
+    part(cape, 0.16, 0.9, 0.04, SCARF, 0, -0.45, 0);
+    part(cape, 0.14, 0.7, 0.04, SCARF, -0.2, -0.35, 0.01);
+    part(hand, 0.08, 0.1, 0.2, 0x2a1e18, 0, 0, 0);                                // 단검 (오른손)
+    part(hand, 0.24, 0.06, 0.06, 0x8a8f9a, 0, 0, 0.11);
+    part(hand, 0.05, 0.11, 0.62, 0xd8dee8, 0, 0, 0.45);
+    const handL = grp(armL, 0, -0.6, 0);                                           // 단검 (왼손, 역수)
+    part(handL, 0.08, 0.1, 0.2, 0x2a1e18, 0, 0, 0);
+    part(handL, 0.05, 0.5, 0.11, 0xd8dee8, 0, -0.3, 0.02);
+    tip.position.set(0, 0, 0.75);
+    return { cape, glow, guns };
+  },
+  // 서 있을 때 무기 드는 자세
+  hold(P) {
+    P.arx = -0.5 + P.arx * 0.3; P.alx = -0.5 + P.alx * 0.3; P.arz = 0.18; P.alz = -0.18; P.wp = 1.2; P.by = (P.by || 0) - 0.05;
+  },
+});
+BASIC.rogue = CLASSES.rogue.basic;

@@ -554,3 +554,74 @@ SK.bloody = (s, chest, dir, hd) => {
     }
   } });
 };
+
+// ================= 직업 등록 =================
+defineClass('warrior', {
+  name: '전사',
+  desc: '하늘로 솟구쳐 땅을 내리찍는 근접 파괴자',
+  icon: '<path d="M20 3 L10 13" stroke-width="3.2" stroke-linecap="round"/><path d="M7 10 L14 17 M9 15 L4 20" stroke-width="2.6" stroke-linecap="round"/>',
+  order: 0,
+  look: { shirt: 0xb8342a, pants: 0x3a3f4a, boots: 0x4a3426, belt: 0x6b4a2a },
+  skills: [
+    { id: 'mega', lv: 1, name: '메가블레이드', tip: '메가블레이드 — 커서 쪽으로 순식간에 돌진해 지나간 자리와 주변을 벱니다', cd: 0.9, aim: 'leap', R: 4.2, range: 11 },
+    { id: 'wind', lv: 5, name: '윈드 블레이드', tip: '윈드 블레이드 — 바람을 일으켜 앞을 가르는 검기를 날립니다', cd: 0.45, aim: 'none' },
+    { id: 'crusher', lv: 3, name: '크래셔', tip: '크래셔 — 기를 모았다가 앞쪽 부채꼴에 검기를 난무시킵니다', cd: 3.0, aim: 'none' },
+    { id: 'leap', lv: 10, name: '유성돌격', tip: '유성돌격 — 하늘로 솟구쳤다가 유성처럼 내리꽂힙니다', cd: 1.5, aim: 'leap', R: 5.4 },
+    { id: 'dragon', lv: 15, name: '드래곤모드', tip: '드래곤모드 — 7초간 빨라지고 주변을 기로 끊임없이 공격합니다', cd: 12, aim: 'none', lock: 0.6 },
+    { id: 'bloody', lv: 20, name: '블러디 크래셔', tip: '진필살기 블러디 크래셔 — 기를 끌어모아 사방팔방 붉은 검기를 방출합니다', cd: 15, aim: 'self', R: 18, lock: 0.5, ult: true },
+    { id: 'radiant', lv: 25, name: '천단', tip: '각성기 천단 — 기를 모아 빛의 거대검을 빚어내고, 번쩍이는 순간 커서 쪽으로 내리쳐 앞을 통째로 날려 버립니다', cd: 30, aim: 'none', lock: 0.5, awk: true }
+  ],
+  // 기본 공격 (좌클릭). 다음 공격까지 기다릴 시간(초)을 돌려준다
+  basic: (hd) => {
+    comboN = comboT > 0 ? (comboN + 1) % 3 : 0;
+    const n = comboN, heavy = n === 2, flip = n === 1;
+    sWhoosh(heavy ? 0.9 : 0.6);
+    startAct({ id: 'basic', dur: heavy ? 0.34 : 0.24, busy: true, moveMul: 0.35, flip: !flip, hd: hd.clone(), update(a) {
+      if (!a.hit && a.t > (heavy ? 0.12 : 0.06)) {
+        a.hit = true;
+        const x = pl.pos.x + a.hd.x * 1.6, z = pl.pos.z + a.hd.z * 1.6, y = pl.pos.y;
+        sSlash();
+        if (heavy) {
+          slashFx(pl.pos.x, y + 1.1, pl.pos.z, pl.yaw, { tilt: Math.PI / 2 - 0.15, scale: 1.4, color: 0x8fc8ff, dur: 0.24 });
+          explode(x, y + 0.6, z, 2.4, 1.6, { kind: 'hit', ...MELEE, debris: 24, speed: 11, push: { x: a.hd.x, z: a.hd.z }, force: 7, self: false, dust: 6, src: pl.pos });
+          shockwave(x, y + 0.3, z, { r1: 4.5, dur: 0.24, color: 0x8fc8ff });
+          sparkBurst(x, y + 1, z, 10, 10, [0.6, 0.85, 1]);
+          hitstop = 0.04; shake = Math.max(shake, 0.45); zoomPunch = Math.max(zoomPunch, 0.03);
+        } else {
+          slashFx(pl.pos.x, y + 1.0, pl.pos.z, pl.yaw, { flip: a.flip, tilt: a.flip ? -0.25 : 0.25, color: 0xcfe6ff, scale: 1.05 });
+          explode(x, y + 0.9, z, 1.8, 1.4, { kind: 'hit', ...MELEE, debris: 14, speed: 9, push: { x: a.hd.x, z: a.hd.z }, force: 5, self: false, dust: 3, src: pl.pos });
+          shake = Math.max(shake, 0.18);
+        }
+      }
+      return a.t < a.dur;
+    }, pose: heavy ? (Q, a) => {
+      const k = a.t / a.dur, sw = k < 0.35 ? k / 0.35 : 1;
+      Q.arx = -2.9 + sw * 2.4; Q.wp = 1.5; Q.alx = -0.4; Q.brx = -0.15 + sw * 0.55; Q.by = -0.15 * sw; Q.llx = 0.6; Q.lrx = -0.5; Q.cape = 1.2;
+    } : slashPose });
+    comboT = 0.75;
+    return heavy ? 0.36 : 0.26;
+  },
+  // 몸에 붙는 장비·무기. 망토(cape)·빛(glow)·총(guns)이 있으면 돌려준다
+  gear({ root, hips, torsoG, headG, armL, armR, legL, legR, hand, tip, L }) {
+    let cape = null, glow = null, guns = null;
+    part(torsoG, 0.66, 0.42, 0.08, STEEL, 0, 0.44, 0.2);                       // 흉갑
+    part(armL, 0.3, 0.18, 0.44, STEEL, 0, 0, 0); part(armR, 0.3, 0.18, 0.44, STEEL, 0, 0, 0);
+    part(headG, 0.54, 0.2, 0.54, STEEL, 0, 0.4, 0);                             // 투구
+    for (const sx of [-0.27, 0.27]) part(headG, 0.06, 0.26, 0.5, STEEL, sx, 0.2, -0.02);
+    part(headG, 0.08, 0.2, 0.46, 0xd9302a, 0, 0.58, -0.04);                     // 깃털
+    cape = grp(torsoG, 0, 0.64, -0.22);
+    part(cape, 0.58, 0.98, 0.05, 0xa81f2a, 0, -0.49, 0);
+    part(hand, 0.09, 0.09, 0.3, 0x5a3a22, 0, 0, 0.02);                          // 대검
+    part(hand, 0.12, 0.12, 0.12, GOLDC, 0, 0, -0.16);
+    part(hand, 0.46, 0.09, 0.1, GOLDC, 0, 0, 0.2);
+    part(hand, 0.18, 0.06, 1.25, 0xe3e9f0, 0, 0, 0.88);
+    part(hand, 0.06, 0.07, 1.15, 0x9aa6b4, 0, 0, 0.86);
+    tip.position.set(0, 0, 1.5);
+    return { cape, glow, guns };
+  },
+  // 서 있을 때 무기 드는 자세
+  hold(P) {
+    P.arx = -0.45 + P.arx * 0.3; P.arz = 0.12;
+  },
+});
+BASIC.warrior = CLASSES.warrior.basic;

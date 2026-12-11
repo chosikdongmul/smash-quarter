@@ -36,6 +36,7 @@ function setMouse(e) {
 }
 let btnBits = 0, basicFiring = false, basicQ = 0;
 function readButtons(e) {
+  if (touchMode) return;   // 터치는 ui/mobile.js 버튼이 맡는다
   const nb = started && !pickerOpen ? e.buttons & 3 : 0, rise = nb & ~btnBits;
   btnBits = nb;
   basicFiring = !!(nb & 1); firing = !!(nb & 2);
@@ -48,6 +49,7 @@ addEventListener('pointermove', e => {
   setMouse(e); if (btnBits) readButtons(e);
 });
 function pressOnGame(e) {
+  if (touchMode) { initAudio(); return; }
   if (!started || pickerOpen) return;
   lockMouse();
   setMouse(e); updateAim(); initAudio();

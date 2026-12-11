@@ -66,6 +66,8 @@ function updatePlayer(dt) {
   if (keys.KeyS || keys.ArrowDown) { ix -= fx; iz -= fz; }
   if (keys.KeyD || keys.ArrowRight) { ix += rx; iz += rz; }
   if (keys.KeyA || keys.ArrowLeft) { ix -= rx; iz -= rz; }
+  // 모바일 이동 스틱 (화면 위 = 카메라 앞)
+  if (touchMove.x || touchMove.y) { ix += fx * -touchMove.y + rx * touchMove.x; iz += fz * -touchMove.y + rz * touchMove.x; }
   const il = Math.hypot(ix, iz);
   castLock -= dt;
   const SPEED = castLock > 0 ? 0 : RUN * (dragon ? 1.55 : 1) * (act ? act.moveMul ?? 1 : 1) * (bzHold ? 0.35 : 1);

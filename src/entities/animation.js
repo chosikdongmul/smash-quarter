@@ -71,16 +71,9 @@ function updatePlayerVisual(dt) {
   recoil = Math.max(0, recoil - dt * 6);
   castGlow = Math.max(0, castGlow - dt * 2.5);
   // 직업별 무기 드는 자세
-  if (cls === 'warrior') { P.arx = -0.45 + P.arx * 0.3; P.arz = 0.12; }
-  else if (cls === 'mage') { P.arx = -0.35 + P.arx * 0.3; P.arz = 0.12; }
-  else if (cls === 'rogue') { P.arx = -0.5 + P.arx * 0.3; P.alx = -0.5 + P.alx * 0.3; P.arz = 0.18; P.alz = -0.18; P.wp = 1.2; P.by = (P.by || 0) - 0.05; }
-  else {
-    const up = -Math.PI / 2 - aimPitch - recoil * 0.3;
-    P.arx = up; P.alx = up + 0.05; P.alz = 0.55; P.arz = -0.05; P.wp = Math.PI / 2; P.ty = -0.12;
-    P.brx -= recoil * 0.07;
-  }
+  if (CLASSES[cls].hold) CLASSES[cls].hold(P);
   if (act && act.pose) act.pose(P, act);
-  if (cls === 'mage' && !(act && act.keepWp)) P.wp = -P.arx * 0.85;
+  if (CLASSES[cls].afterPose) CLASSES[cls].afterPose(P);
   const a = 1 - Math.exp(-(act ? 30 : 15) * dt), snap = act && act.snap;
   for (const k of PKEYS) CUR[k] = snap && snap.includes(k) ? P[k] : CUR[k] + (P[k] - CUR[k]) * a;
   applyPose(CUR);

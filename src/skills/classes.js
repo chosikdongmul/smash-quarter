@@ -39,41 +39,18 @@ const ICON = {
   cosmic: '<circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9" stroke-width="1.6" stroke-dasharray="2.6 2.4"/><path d="M12 .8v2.6M12 20.6v2.6M.8 12h2.6M20.6 12h2.6" stroke-width="2" stroke-linecap="round"/>',
   satellite: '<rect x="9" y="2.5" width="6" height="5" rx="1" fill="currentColor" stroke="none"/><rect x="2" y="3.5" width="6" height="3" fill="currentColor" stroke="none" opacity=".7"/><rect x="16" y="3.5" width="6" height="3" fill="currentColor" stroke="none" opacity=".7"/><path d="M12 9.5v9" stroke-width="3.2" stroke-linecap="round"/><path d="M5 21.5h14" stroke-width="2" stroke-linecap="round"/>',
 };
-const CLASSES = {
-  warrior: { name: '전사', skills: [
-    { id: 'mega', name: '메가블레이드', tip: '메가블레이드 — 커서 쪽으로 순식간에 돌진해 지나간 자리와 주변을 벱니다', cd: 0.9, aim: 'leap', R: 4.2, range: 11 },
-    { id: 'wind', name: '윈드 블레이드', tip: '윈드 블레이드 — 바람을 일으켜 앞을 가르는 검기를 날립니다', cd: 0.45, aim: 'none' },
-    { id: 'crusher', name: '크래셔', tip: '크래셔 — 기를 모았다가 앞쪽 부채꼴에 검기를 난무시킵니다', cd: 3.0, aim: 'none' },
-    { id: 'leap', name: '유성돌격', tip: '유성돌격 — 하늘로 솟구쳤다가 유성처럼 내리꽂힙니다', cd: 1.5, aim: 'leap', R: 5.4 },
-    { id: 'dragon', name: '드래곤모드', tip: '드래곤모드 — 7초간 빨라지고 주변을 기로 끊임없이 공격합니다', cd: 12, aim: 'none', lock: 0.6 },
-    { id: 'bloody', name: '블러디 크래셔', tip: '진필살기 블러디 크래셔 — 기를 끌어모아 사방팔방 붉은 검기를 방출합니다', cd: 15, aim: 'self', R: 18, lock: 0.5, ult: true },
-    { id: 'radiant', name: '천단', tip: '각성기 천단 — 기를 모아 빛의 거대검을 빚어내고, 번쩍이는 순간 커서 쪽으로 내리쳐 앞을 통째로 날려 버립니다', cd: 30, aim: 'none', lock: 0.5, awk: true }] },
-  mage: { name: '마법사', skills: [
-    { id: 'fireball', name: '화염구', tip: '화염구 — 터지는 불덩이를 날립니다', cd: 0.4, aim: 'ring', R: 3.6 },
-    { id: 'lightning', name: '번개', tip: '번개 — 벼락이 내리꽂히고 주변으로 번집니다', cd: 0.75, aim: 'ring', R: 2.8 },
-    { id: 'frost', name: '프로스트 노바', tip: '프로스트 노바 — 가운데부터 얼음 필드가 번지고 얼음꽃이 피어납니다. 안의 적은 얼었다가 꽃이 깨질 때 함께 산산조각. 언 땅을 때리면 우수수 부서집니다', cd: 3.0, aim: 'ring', R: 9.6 },
-    { id: 'meteor', name: '메테오', tip: '메테오 — 하늘에서 거대한 운석이 떨어집니다', cd: 1.6, aim: 'ring', R: 7.5 },
-    { id: 'blackhole', name: '블랙홀', tip: '블랙홀 — 주변을 빨아들인 뒤 폭발합니다', cd: 3.4, aim: 'ring', R: 5.5 },
-    { id: 'cosmic', name: '코즈믹 브레이크', tip: '진필살기 코즈믹 브레이크 — 블랙홀이 순식간에 생겨나 주변을 통째로 소멸시킵니다', cd: 15, aim: 'ring', R: 13, lock: 0.5, ult: true },
-    { id: 'graviton', name: '그라비톤 레퀴엠', tip: '각성기 그라비톤 레퀴엠 — 땅을 내리쳐 블록과 적을 무중력으로 띄우고, 거대한 마법진을 그어 모든 것을 한 점으로 모아 내리꽂습니다', cd: 30, aim: 'ring', R: 11.2, lock: 0.5, awk: true }] },
-  rogue: { name: '도적', skills: [
-    { id: 'shuriken', name: '표창', tip: '표창 날리기 — 표창 세 개를 슈슈슉 던집니다', cd: 0.35, aim: 'box', lock: 0.15 },
-    { id: 'issen', name: '일섬', tip: '일섬 — 커서 쪽으로 최대 거리를 순식간에 돌진, 뒤따라온 거대한 칼날 검기가 길을 통째로 가릅니다', cd: 1.1, aim: 'none', range: 17, lock: 0.1 },
-    { id: 'assassin', name: '암살격', tip: '암살격 — 하늘 높이 순간이동한 뒤 핏빛에 휘감겨 내리꽂힙니다. 내려오는 동안 커서 쪽으로 방향을 틀 수 있습니다', cd: 2.4, aim: 'leap', R: 9, range: 26, lock: 0.1 },
-    { id: 'finalhit', name: '파이널 히트', tip: '파이널 히트 — 커서 쪽으로 다섯 번 순간이동, 이동할 때마다 한 박자 뒤 베이고 마지막에 지나온 길이 전부 터집니다', cd: 4.5, aim: 'none', lock: 0.1 },
-    { id: 'tag', name: '기폭찰', tip: '기폭찰 — 부적을 흩뿌려 붙입니다. 적에게 붙으면 따라다니다 연달아 터집니다', cd: 2.4, aim: 'ring', R: 4.5 },
-    { id: 'shadow', name: '그림자 군단', tip: '진필살기 그림자 군단 — 모습을 감추고 그림자 군단을 불러 범위 안을 쉴 새 없이 휘저어 몰살합니다', cd: 15, aim: 'ring', R: 12, lock: 0.3, ult: true },
-    { id: 'heavenfall', name: '천붕', tip: '각성기 천붕 — 한 줄기 빛만 남기고 커서 쪽 끝까지 베고 지나간 뒤, 칼을 거두는 순간 그 선을 따라 땅이 갈라져 무너집니다', cd: 30, aim: 'none', lock: 0.5, awk: true }] },
-  gunner: { name: '거너', skills: [
-    { id: 'sniper', name: '중저격총', tip: '중저격총 — 초장거리 대구경 저격. 맞은 곳이 자잘하게 연쇄 폭발합니다', cd: 1.1, aim: 'box', lock: 0.35 },
-    { id: 'bazooka', name: '레이저 바주카', tip: '레이저 바주카 — 누르고 있으면 충전, 떼면 발사. 충전할수록 굵고 길고 크게 밀려납니다', cd: 1.2, aim: 'box', hold: true, lock: 0.2 },
-    { id: 'qbomb', name: '양자폭탄', tip: '양자폭탄 — 폭격기를 불러 조준한 곳에 거대 폭탄을 떨어뜨립니다', cd: 7, aim: 'ring', R: 8, lock: 0.4 },
-    { id: 'gatling', name: '개틀링 건', tip: '개틀링 건 — 땅에 꽂히는 개틀링을 불러 커서 쪽으로 쏩니다. 과열되면 멈춥니다', cd: 9, aim: 'none', lock: 0.3 },
-    { id: 'flamer', name: '화염강타', tip: '화염강타 — 누르고 있으면 어마어마한 불꽃을 뿜습니다 (쏘면서 이동 가능)', cd: 0.05, aim: 'box', move: true },
-    { id: 'satellite', name: '새틀라이트 빔', tip: '진필살기 새틀라이트 빔 — 우클릭한 채로 땅에 선을 그으면 위성 빔이 그 선을 따라 내리꽂힙니다', cd: 15, aim: 'draw', R: 2.4, lock: 0.5, ult: true },
-    { id: 'mecha', name: '기갑강림', tip: '각성기 기갑강림 — 디지털 차원문 너머에서 거대 이족보행 메카를 불러냅니다. 미사일·양팔 캐논·가슴 주포로 주변을 쓸어버립니다', cd: 30, aim: 'ring', R: 6, lock: 0.5, awk: true }] },
-};
-let cls = 'warrior', skills = CLASSES.warrior.skills, cds = [0, 0, 0, 0, 0, 0], cdEls = [], slotCd = [];
+// 직업 등록부: 직업 파일(skills/warrior.js 등)이 defineClass로 자기 정보를 넣는다.
+// 새 직업 = 새 파일 하나 + index.html FILES 목록에 한 줄. 자세한 건 README '직업 추가하기'
+const CLASSES = {};
+let CLASS_ORDER = 0;
+function defineClass(id, def) {
+  def.id = id;
+  def.order = def.order ?? CLASS_ORDER++;
+  for (const s of def.skills) s.lv = s.lv ?? 1;   // 이 캐릭터 레벨부터 쓸 수 있다 (meta.js)
+  CLASSES[id] = def;
+}
+const BASIC = {};   // 직업별 기본 공격 (defineClass의 basic이 여기에 들어간다)
+let cls = 'warrior', skills = [], cds = [0, 0, 0, 0, 0, 0], cdEls = [], slotCd = [];
 let tool = 0, firing = false, started = false, pickerOpen = true;
 // castQ: 클릭을 잠깐 기억해 두는 입력 버퍼 / castLock: 시전할 때 제자리에 멈추는 시간
 let castQ = 0, castLock = 0;

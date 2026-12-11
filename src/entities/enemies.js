@@ -191,17 +191,27 @@ function hitEnemy(e, dmg, dir) {
 }
 
 function killEnemy(e, dir) {
+  runKill();
   e.dead = true;
   removeCombatant(e);
   enemyKills++;
   const T = e.T, cy = Math.cos(e.yaw), sy = Math.sin(e.yaw);
-  // 부위마다 조각 몇 개씩 흩뿌린다
+  // 몸이 블록 조각으로 산산이 부서져 맞은 방향으로 확 날아간다
+  // 부위마다 0.3칸짜리 정육면체로 쪼개고 (부위 색 그대로), 맞은 방향 + 위 + 몸 가운데서 바깥으로 튄다
+  const C = 0.3, hx = dir.x, hz = dir.z, hl = Math.hypot(hx, hz) || 1, fx = hx / hl, fz = hz / hl;
+  const kick = (12 + Math.random() * 5) / Math.sqrt(T.mass), cyM = e.pos.y + T.h * 0.5;
   for (let i = 0; i < T.parts.length; i++) {
-    const p = T.parts[i], n = 1 + Math.round(p[0] * p[1] * p[2] * 14);
-    const wx = e.pos.x + p[3] * cy + p[5] * sy, wz = e.pos.z - p[3] * sy + p[5] * cy;
-    for (let k = 0; k < Math.min(5, n); k++)
-      spawnDebris(wx + rnd(p[0] / 2), e.pos.y + p[4] + rnd(p[1] / 2), wz + rnd(p[2] / 2),
-        dir.x * 6 + rnd(4), 3 + Math.random() * 5, dir.z * 6 + rnd(4), T.cols[i], 0.18 + Math.random() * 0.14, null, 2.5 + Math.random() * 2);
+    const p = T.parts[i], nx = Math.max(1, Math.round(p[0] / C)), ny = Math.max(1, Math.round(p[1] / C)), nz = Math.max(1, Math.round(p[2] / C));
+    const sx = p[0] / nx, sy2 = p[1] / ny, sz = p[2] / nz;
+    for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) for (let c = 0; c < nz; c++) {
+      // 부위 안에서의 위치 → 몸 방향(yaw)으로 돌려서 세계 좌표
+      const lx = p[3] - p[0] / 2 + (a + 0.5) * sx, ly = p[4] - p[1] / 2 + (b + 0.5) * sy2, lz = p[5] - p[2] / 2 + (c + 0.5) * sz;
+      const wx = e.pos.x + lx * cy + lz * sy, wz = e.pos.z - lx * sy + lz * cy, wy = e.pos.y + ly;
+      const ox = wx - e.pos.x, oy = wy - cyM, oz = wz - e.pos.z;
+      spawnDebris(wx, wy, wz,
+        fx * kick + ox * 5 + rnd(3), 5 + Math.random() * 7 + oy * 4 + Math.max(0, dir.y) * kick * 0.6, fz * kick + oz * 5 + rnd(3),
+        T.cols[i], Math.min(sx, sy2, sz) * 0.95, null, 2.5 + Math.random() * 1.5);
+    }
   }
   spawnP(SMOKE, e.pos.x, e.pos.y + 0.8, e.pos.z, 0, 1.5, 0, 0.7, 0.4, 1.1);
   sparkBurst(e.pos.x, e.pos.y + T.h * 0.5, e.pos.z, 14, 10, [1, 0.9, 0.6]);

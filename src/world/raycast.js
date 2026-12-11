@@ -35,7 +35,9 @@ const mouse = new THREE.Vector2(0, -0.2);
 // aim.target: 자동 조준으로 붙은 적
 const aim = { hit: null, p: new V3(), n: new V3(0, 1, 0), lift: 0, target: null };
 const AIM_LIFT = 1.1, MAGNET_PX = 70, MAGNET_KEEP_PX = 110;
+let touchMode = false;   // 모바일 조작 중이면 ui/mobile.js가 조준점을 정한다
 function updateAim() {
+  if (touchMode) { touchAimApply(); return; }
   ray.setFromCamera(mouse, camera);
   const o = ray.ray.origin, d = ray.ray.direction;
   const h = raycastVoxel(o.x, o.y, o.z, d.x, d.y, d.z, 500, false);

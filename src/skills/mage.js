@@ -428,3 +428,61 @@ SK.cosmic = () => {
     return false;
   } });
 };
+
+// ================= 직업 등록 =================
+const manaGeo = new THREE.IcosahedronGeometry(0.26, 1), manaMat = new THREE.MeshBasicMaterial({ color: 0xf2e6ff });
+const manaGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xb070ff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+defineClass('mage', {
+  name: '마법사',
+  desc: '번개와 운석, 블랙홀을 부르는 원거리 파괴자',
+  icon: '<path d="M12 2 L18 17 H6z" fill="currentColor" stroke="none"/><rect x="3" y="17" width="18" height="3.2" rx="1.6" fill="currentColor" stroke="none"/>',
+  color: ['#6a4bc4', '#3f2a85'],
+  order: 3,
+  unlock: { anyLv: 20, gold: 10000 },   // 열기 조건 (meta.js)
+  look: { shirt: 0x5b3fa8, pants: 0x3b2a6e, boots: 0x2a2030, belt: GOLDC },
+  skills: [
+    { id: 'fireball', lv: 1, name: '화염구', tip: '화염구 — 터지는 불덩이를 날립니다', cd: 0.4, aim: 'ring', R: 3.6 },
+    { id: 'lightning', lv: 3, name: '번개', tip: '번개 — 벼락이 내리꽂히고 주변으로 번집니다', cd: 0.75, aim: 'ring', R: 2.8 },
+    { id: 'frost', lv: 5, name: '프로스트 노바', tip: '프로스트 노바 — 가운데부터 얼음 필드가 번지고 얼음꽃이 피어납니다. 안의 적은 얼었다가 꽃이 깨질 때 함께 산산조각. 언 땅을 때리면 우수수 부서집니다', cd: 3.0, aim: 'ring', R: 9.6 },
+    { id: 'meteor', lv: 10, name: '메테오', tip: '메테오 — 하늘에서 거대한 운석이 떨어집니다', cd: 1.6, aim: 'ring', R: 7.5 },
+    { id: 'blackhole', lv: 15, name: '블랙홀', tip: '블랙홀 — 주변을 빨아들인 뒤 폭발합니다', cd: 3.4, aim: 'ring', R: 5.5 },
+    { id: 'cosmic', lv: 20, name: '코즈믹 브레이크', tip: '진필살기 코즈믹 브레이크 — 블랙홀이 순식간에 생겨나 주변을 통째로 소멸시킵니다', cd: 15, aim: 'ring', R: 13, lock: 0.5, ult: true },
+    { id: 'graviton', lv: 25, name: '그라비톤 레퀴엠', tip: '각성기 그라비톤 레퀴엠 — 땅을 내리쳐 블록과 적을 무중력으로 띄우고, 거대한 마법진을 그어 모든 것을 한 점으로 모아 내리꽂습니다', cd: 30, aim: 'ring', R: 11.2, lock: 0.5, awk: true }
+  ],
+  // 기본 공격 (좌클릭). 다음 공격까지 기다릴 시간(초)을 돌려준다
+  basic: () => {
+    castAct('thrust', 0.22); castGlow = 0.6;
+    const o = tipPos(), d = aim.p.clone().sub(o).normalize();
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(manaGeo, manaMat));
+    const sp = new THREE.Sprite(manaGlowMat); sp.scale.setScalar(1.8); g.add(sp);
+    scene.add(g);
+    projs.push({ type: 'mana', mesh: g, pos: o, dir: d, speed: 38, t: 0, life: 1.6, R: 2.0, power: 1.4, debris: 60, exo: { fire: false, ringColor: 0xc08aff, lightColor: 0xa070ff } });
+    sWhoosh(0.35);
+    return 0.28;
+  },
+  // 몸에 붙는 장비·무기. 망토(cape)·빛(glow)·총(guns)이 있으면 돌려준다
+  gear({ root, hips, torsoG, headG, armL, armR, legL, legR, hand, tip, L }) {
+    let cape = null, glow = null, guns = null;
+    part(hips, 0.66, 0.46, 0.44, L.shirt, 0, -0.2, 0);                          // 로브 자락
+    part(headG, 0.36, 0.22, 0.08, 0xf2efe6, 0, 0.04, 0.24);                      // 수염
+    part(headG, 0.8, 0.06, 0.8, 0x3f2a85, 0, 0.45, 0);                           // 고깔모자
+    part(headG, 0.46, 0.24, 0.46, 0x4a3298, 0, 0.6, -0.02);
+    part(headG, 0.32, 0.22, 0.32, 0x4a3298, 0, 0.82, -0.08);
+    part(headG, 0.18, 0.2, 0.18, 0x4a3298, 0, 1.0, -0.16);
+    part(headG, 0.12, 0.12, 0.04, GOLDC, 0, 0.62, 0.24);
+    part(hand, 0.08, 1.8, 0.08, 0x6b4426, 0, 0.35, 0);                          // 지팡이
+    part(hand, 0.06, 0.24, 0.06, GOLDC, 0.12, 1.3, 0); part(hand, 0.06, 0.24, 0.06, GOLDC, -0.12, 1.3, 0);
+    const orb = part(hand, 0.24, 0.24, 0.24, 0xa8ecff, 0, 1.38, 0, true);
+    glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x6fd0ff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    glow.position.copy(orb.position); hand.add(glow);
+    tip.position.copy(orb.position);
+    return { cape, glow, guns };
+  },
+  // 서 있을 때 무기 드는 자세
+  hold(P) {
+    P.arx = -0.35 + P.arx * 0.3; P.arz = 0.12;
+  },
+  afterPose(P) { if (!(act && act.keepWp)) P.wp = -P.arx * 0.85; },
+});
+BASIC.mage = CLASSES.mage.basic;

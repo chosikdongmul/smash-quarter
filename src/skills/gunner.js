@@ -504,3 +504,75 @@ function aimDirs() {
   pg.updateMatrixWorld(true);
   return { chest, dir, hd };
 }
+
+// ================= 직업 등록 =================
+defineClass('gunner', {
+  name: '거너',
+  desc: '총알과 폭탄을 쏟아붓는 연사 파괴자',
+  icon: '<rect x="2" y="9" width="14" height="5" rx="1" fill="currentColor" stroke="none"/><rect x="16" y="10.5" width="6" height="2" fill="currentColor" stroke="none"/><rect x="5" y="14" width="4" height="6" rx="1" fill="currentColor" stroke="none"/>',
+  color: ['#4f7d3a', '#2e4d22'],
+  order: 2,
+  unlock: { anyLv: 15, gold: 6000 },   // 열기 조건 (meta.js)
+  look: { shirt: 0x5f7a3a, pants: 0x7a6646, boots: 0x2f2a24, belt: 0x3a3a2e },
+  skills: [
+    { id: 'sniper', lv: 1, name: '중저격총', tip: '중저격총 — 초장거리 대구경 저격. 맞은 곳이 자잘하게 연쇄 폭발합니다', cd: 1.1, aim: 'box', lock: 0.35 },
+    { id: 'bazooka', lv: 3, name: '레이저 바주카', tip: '레이저 바주카 — 누르고 있으면 충전, 떼면 발사. 충전할수록 굵고 길고 크게 밀려납니다', cd: 1.2, aim: 'box', hold: true, lock: 0.2 },
+    { id: 'qbomb', lv: 5, name: '양자폭탄', tip: '양자폭탄 — 폭격기를 불러 조준한 곳에 거대 폭탄을 떨어뜨립니다', cd: 7, aim: 'ring', R: 8, lock: 0.4 },
+    { id: 'gatling', lv: 10, name: '개틀링 건', tip: '개틀링 건 — 땅에 꽂히는 개틀링을 불러 커서 쪽으로 쏩니다. 과열되면 멈춥니다', cd: 9, aim: 'none', lock: 0.3 },
+    { id: 'flamer', lv: 15, name: '화염강타', tip: '화염강타 — 누르고 있으면 어마어마한 불꽃을 뿜습니다 (쏘면서 이동 가능)', cd: 0.05, aim: 'box', move: true },
+    { id: 'satellite', lv: 20, name: '새틀라이트 빔', tip: '진필살기 새틀라이트 빔 — 우클릭한 채로 땅에 선을 그으면 위성 빔이 그 선을 따라 내리꽂힙니다', cd: 15, aim: 'draw', R: 2.4, lock: 0.5, ult: true },
+    { id: 'mecha', lv: 25, name: '기갑강림', tip: '각성기 기갑강림 — 디지털 차원문 너머에서 거대 이족보행 메카를 불러냅니다. 미사일·양팔 캐논·가슴 주포로 주변을 쓸어버립니다', cd: 30, aim: 'ring', R: 6, lock: 0.5, awk: true }
+  ],
+  // 기본 공격 (좌클릭). 다음 공격까지 기다릴 시간(초)을 돌려준다
+  basic: () => {
+    for (let k = 0; k < 3; k++) later(k * 0.055, () => {
+      const { m } = fireBullets(1, 0.012, 1.3, 1.05);
+      muzzleFlash(m, 0.9); ejectCasing();
+      recoil = Math.min(1.2, recoil + 0.4); shake = Math.max(shake, 0.06);
+      sGun();
+    });
+    return 0.34;
+  },
+  // 몸에 붙는 장비·무기. 망토(cape)·빛(glow)·총(guns)이 있으면 돌려준다
+  gear({ root, hips, torsoG, headG, armL, armR, legL, legR, hand, tip, L }) {
+    let cape = null, glow = null, guns = null;
+    const strap = part(torsoG, 0.1, 0.82, 0.05, 0xc9a04a, 0, 0.36, 0.21); strap.rotation.z = 0.75;   // 탄띠
+    part(torsoG, 0.5, 0.52, 0.24, 0x4a5a2e, 0, 0.38, -0.3);                      // 배낭
+    part(headG, 0.52, 0.14, 0.52, 0x3d4f26, 0, 0.47, 0);                          // 모자
+    part(headG, 0.5, 0.05, 0.22, 0x3d4f26, 0, 0.41, 0.34);
+    part(headG, 0.5, 0.08, 0.05, 0x2a2a2a, 0, 0.33, 0.24);                        // 고글
+    for (const sx of [-0.11, 0.11]) part(headG, 0.15, 0.11, 0.05, 0xffa53a, sx, 0.33, 0.255);
+    const gR = grp(hand, 0, 0, 0), gS = grp(hand, 0, 0, 0), gB = grp(hand, 0, 0, 0), gF = grp(hand, 0, 0, 0), gT = grp(torsoG, 0, 0, 0);
+    part(gR, 0.16, 0.2, 0.8, 0x30343c, 0, 0.02, 0.3);                             // 소총
+    part(gR, 0.08, 0.08, 0.5, 0x1e2026, 0, 0.06, 0.92);
+    part(gR, 0.2, 0.24, 0.22, 0x6b5a32, 0, -0.18, 0.28);
+    part(gR, 0.12, 0.18, 0.3, 0x5a3a22, 0, -0.02, -0.22);
+    part(gR, 0.05, 0.07, 0.12, 0x1e2026, 0, 0.15, 0.5);
+    part(gS, 0.14, 0.2, 1.0, 0x2a2e36, 0, 0.02, 0.35);                            // 중저격총
+    part(gS, 0.08, 0.08, 1.5, 0x1a1c22, 0, 0.06, 1.6);
+    part(gS, 0.16, 0.14, 0.22, 0x1a1c22, 0, 0.06, 2.38);
+    part(gS, 0.11, 0.11, 0.55, 0x111316, 0, 0.21, 0.4);
+    part(gS, 0.13, 0.22, 0.36, 0x4a3a22, 0, -0.04, -0.3);
+    for (const sx of [-0.07, 0.07]) part(gS, 0.04, 0.34, 0.04, 0x1e2026, sx, -0.16, 1.25);
+    part(gB, 0.36, 0.36, 1.7, 0x3a5a7a, 0, 0.14, 0.35);                           // 레이저 바주카
+    part(gB, 0.44, 0.44, 0.16, 0x5ef2ff, 0, 0.14, 1.18, true);
+    part(gB, 0.44, 0.44, 0.12, 0x24384c, 0, 0.14, -0.5);
+    part(gB, 0.14, 0.26, 0.16, 0x1e2026, 0, -0.12, 0.25);
+    part(gB, 0.1, 0.12, 0.3, 0x5ef2ff, 0, 0.36, 0.3, true);
+    part(gF, 0.16, 0.18, 0.9, 0x5a2a1e, 0, 0.02, 0.4);                            // 화염방사기
+    part(gF, 0.1, 0.1, 0.42, 0x1e2026, 0, 0.04, 1.02);
+    part(gF, 0.2, 0.2, 0.12, 0x2a2a2a, 0, 0.04, 1.26);
+    part(gF, 0.06, 0.06, 0.08, 0x6fd0ff, 0, -0.05, 1.24, true);
+    for (const sx of [-0.13, 0.13]) part(gT, 0.24, 0.56, 0.24, 0xc4402a, sx, 0.4, -0.46);   // 연료통
+    guns = { rifle: gR, sniper: gS, bazooka: gB, flamer: gF, tank: gT };
+    tip.position.set(0, 0.06, 1.22);
+    return { cape, glow, guns };
+  },
+  // 서 있을 때 무기 드는 자세
+  hold(P) {
+    const up = -Math.PI / 2 - aimPitch - recoil * 0.3;
+    P.arx = up; P.alx = up + 0.05; P.alz = 0.55; P.arz = -0.05; P.wp = Math.PI / 2; P.ty = -0.12;
+    P.brx -= recoil * 0.07;
+  },
+});
+BASIC.gunner = CLASSES.gunner.basic;
